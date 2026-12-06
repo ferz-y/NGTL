@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NGTL Flow Monitor</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+h2.sec{font-size:21px;margin:0 0 6px;padding-top:6px}
+.nav{display:flex;gap:8px;margin:12px 0 0;flex-wrap:wrap}
+.nav a{font-size:13.5px;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--surface);padding:5px 13px;border-radius:999px}
+.card.static{cursor:default}
+.legend span svg{display:inline-block}
+.grp{font-size:12.5px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px}
+.grp:first-child{margin-top:0}
+.small{font-size:12.5px;color:var(--ink2);margin:10px 0 2px}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--ink2);margin:0 0 14px;max-width:70ch}
+.chip{display:inline-block;font-size:12.5px;color:var(--ink2);border:1px solid var(--line);border-radius:999px;padding:3px 11px;background:var(--surface)}
+section{margin-top:30px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.read p{margin:0 0 10px;max-width:78ch}
+.read p:last-child{margin:0}
+.read b{font-weight:650}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.card[aria-pressed=true]{outline:2px solid var(--c);outline-offset:1px}
+.card h3{font-size:14px;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.status{font-size:12.5px;font-weight:600;white-space:nowrap}
+.big{font-size:30px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
+.lbl{font-size:12.5px;color:var(--ink2)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:10px;font-size:13.5px}
+.kv span:nth-child(odd){color:var(--ink2)}
+.kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.tab{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 13px;border-radius:999px;cursor:pointer;display:flex;gap:7px;align-items:center}
+.tab[aria-pressed=true]{border-color:var(--ink);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:6px 9px;border-radius:7px;line-height:1.4;white-space:nowrap;opacity:0;transition:opacity .08s;z-index:3}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:2px 0 6px}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid var(--c);vertical-align:middle;margin-right:6px}
+.legend i.band{height:10px;border:0;background:var(--band);border-radius:2px}
+.legend i.dash{border-top-style:dashed}
+.note{font-size:13px;color:var(--ink2);margin:8px 0 0;max-width:78ch}
+.axis text{fill:var(--ink2);font-size:11.5px}
+.heat{display:grid;gap:2px;font-size:12px;font-variant-numeric:tabular-nums}
+.heat div{padding:5px 0;text-align:center;border-radius:3px;min-width:0}
+.heat .h{color:var(--ink2);background:none;padding:2px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;white-space:nowrap}
+th{color:var(--ink2);font-weight:600}
+tr.cur td{font-weight:650}
+.tblwrap{overflow-x:auto}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--ink2);font-size:13.5px}
+.meth h3{font-size:14px;margin:14px 0 2px}
+.meth p,.meth li{font-size:14px;max-width:80ch;margin:2px 0 6px}
+.meth ul{padding-left:20px;margin:2px 0}
+footer{margin-top:34px;font-size:12.5px;color:var(--ink2);max-width:80ch}
+
+:root{--bg:#2b3447;--surface:#37425a;--ink:#eef2f8;--ink2:#b3bfd2;--line:#4a5872;--grid:#435068;
+--vio:#a99bf2;--eg:#4a9bf0;--wg:#f58a4a;--jr:#1fc9a6;--accent:#4a9bf0;--seq0:#2d3d57;--seq1:#8fc0f7;--band:rgba(74,155,240,.2);color-scheme:dark}
+body{background:linear-gradient(180deg,#34415a 0%,#2d3550 55%,#3a3550 100%) fixed;min-height:100vh;padding-bottom:78px}
+.panel,.card{box-shadow:0 2px 4px rgba(0,0,0,.18),0 10px 24px rgba(0,0,0,.18)}
+.topbar{position:sticky;top:0;z-index:5;background:rgba(40,50,72,.9);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topin{max-width:1040px;margin:0 auto;padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:650;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px}
+.topin .nav{margin:0 0 0 auto;gap:6px}
+.nav a[aria-current=page]{background:var(--ink);color:#1d2430;border-color:var(--ink)}
+.nav a:hover{border-color:var(--ink)}
+.hero{text-align:center;padding:26px 0 8px}
+.hero h1{font-size:40px;letter-spacing:-.02em;margin:10px 0 8px}
+.hero .chip{max-width:560px}
+.landread{margin-top:34px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin:34px 0 0}
+.pager a{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 16px;min-width:0;max-width:48%}
+.pager a small{color:var(--ink2);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.pager a:hover{border-color:var(--ink)}
+.pager .nx{margin-left:auto;text-align:right}
+.view[hidden]{display:none}
+.view{animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.floor{position:fixed;left:0;right:0;bottom:0;height:60px;pointer-events:none;z-index:4;overflow:visible;background:linear-gradient(180deg,rgba(20,26,40,0),rgba(18,24,38,.72) 70%)}
+.floor::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;background:repeating-linear-gradient(90deg,#c9b99a 0 26px,#bfae8c 26px 28px);border-top:2px solid #a8966f}
+.pj{position:absolute;right:26px;bottom:10px;width:84px;height:54px;overflow:visible}
+.pj .beam{transform-origin:46px 14px;animation:nod 2.6s ease-in-out infinite}
+@keyframes nod{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+.wk{position:absolute;bottom:8px;left:0;width:34px;height:50px;pointer-events:auto;cursor:pointer;will-change:transform}
+.wk .flip{transform-origin:17px 25px;transition:none}
+.wk .legL,.wk .legR{transform-origin:17px 31px}
+.wk.walk .legL{animation:stepA .5s ease-in-out infinite}
+.wk.walk .legR{animation:stepB .5s ease-in-out infinite}
+.wk.walk .armF{animation:stepB .5s ease-in-out infinite;transform-origin:17px 20px}
+@keyframes stepA{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(24deg)}}
+@keyframes stepB{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
+.wk.walk .body{animation:bob .25s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+.quip{position:absolute;bottom:56px;color:#1d2430;background:#fff;border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:12.5px;white-space:nowrap;box-shadow:0 4px 12px rgba(40,60,90,.12);opacity:0;transition:opacity .2s;pointer-events:none}
+.quip.on{opacity:1}
+
+
+/* ---------- pipes ---------- */
+.hero{padding:10px 0 4px}
+.pipes{display:grid;grid-template-columns:1fr 46px 1fr;gap:92px 0;margin:0 0 30px;padding-bottom:84px;position:relative;z-index:1}
+.pipecard{display:flex;flex-direction:column;color:#1d2430;text-decoration:none;position:relative;--dir:normal;padding-top:2px}
+.pipecard .plate{flex:1 0 auto}
+.pipecard .tube{flex:none}
+.pipecard:nth-of-type(odd){grid-column:1}
+.pipecard:nth-of-type(even){grid-column:3;--dir:reverse}
+.pipecard:focus-visible{outline:2px solid var(--ink);outline-offset:6px;border-radius:14px}
+.plate{margin:0 54px 0;position:relative;background:linear-gradient(180deg,#fff,var(--p));border:1.5px solid var(--pd);border-radius:12px;padding:9px 16px 9px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 0 rgba(0,0,0,.06),0 8px 18px rgba(40,60,90,.1);transition:transform .18s ease,box-shadow .18s ease;z-index:2}
+.plate::before,.plate::after{content:"";position:absolute;bottom:-14px;width:5px;height:14px;background:var(--pd);border-radius:0 0 2px 2px}
+.plate::before{left:26px}.plate::after{right:26px}
+.pipecard:hover .plate,.pipecard:focus-visible .plate{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 8px 0 rgba(0,0,0,.05),0 14px 24px rgba(40,60,90,.16)}
+.plate .num{font-weight:800;font-size:24px;color:var(--pd);font-variant-numeric:tabular-nums;line-height:1}
+.plate .ptxt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.plate .ptxt b{font-size:17px;letter-spacing:-.01em}
+.plate .ptxt small{font-size:12.8px;color:#566274;line-height:1.35}
+.gauge{margin-left:auto;width:34px;height:34px;flex:none}
+.gauge .needle{transform-origin:17px 19px;animation:gauge 3.4s ease-in-out infinite alternate}
+@keyframes gauge{0%{transform:rotate(-50deg)}35%{transform:rotate(18deg)}60%{transform:rotate(-6deg)}100%{transform:rotate(42deg)}}
+.tube{position:relative;height:64px;margin-top:14px;border-radius:12px;background:linear-gradient(180deg,var(--pl) 0%,var(--p) 18%,var(--pd) 100%);box-shadow:0 5px 0 rgba(0,0,0,.08),0 10px 18px rgba(40,60,90,.14)}
+.tube::before{content:"";position:absolute;left:30px;right:30px;top:5px;height:6px;border-radius:6px;background:rgba(255,255,255,.65)}
+.fl{position:absolute;top:-7px;bottom:-7px;width:22px;border-radius:7px;background:linear-gradient(90deg,var(--pd),var(--pl) 45%,var(--pd));border:1.5px solid rgba(0,0,0,.12);z-index:2}
+.fl::before,.fl::after{content:"";position:absolute;left:50%;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#a9b4c4 60%,#6a7688)}
+.fl::before{top:7px}.fl::after{bottom:7px}
+.fl.l{left:-4px}.fl.r{right:-4px}
+.col{position:absolute;top:-4px;bottom:-4px;width:14px;border-radius:5px;background:linear-gradient(90deg,var(--pd),var(--pl) 50%,var(--pd));z-index:1;opacity:.9}
+.win{position:absolute;left:20px;right:20px;top:11px;bottom:11px;z-index:3;border-radius:9px;overflow:hidden;background:linear-gradient(180deg,#e9eef5,#cfd8e4);box-shadow:inset 0 3px 7px rgba(20,30,45,.4),inset 0 -2px 4px rgba(255,255,255,.4)}
+.oil{position:absolute;left:0;top:0;height:100%;width:200%;animation:slosh 3.6s linear infinite;animation-direction:var(--dir)}
+.oil svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.oil.b{animation-duration:5.4s;animation-direction:var(--dirb,reverse)}
+.pipecard:nth-of-type(even) .oil.b{--dirb:normal}
+@keyframes slosh{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.bob{position:absolute;inset:0;animation:bob2 1.7s ease-in-out infinite alternate}
+.bob.s{animation-duration:1.15s;animation-delay:-.5s}
+@keyframes bob2{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+.win .shine{position:absolute;left:0;right:0;top:0;height:35%;background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,0));pointer-events:none;z-index:3}
+.bub{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,210,140,.5));z-index:2;animation:bubf 2.8s ease-in-out infinite;bottom:6px}
+@keyframes bubf{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}50%{transform:translate(var(--bx),-9px) scale(1)}100%{transform:translate(calc(var(--bx)*2),2px) scale(.5);opacity:0}}
+.drop{position:absolute;width:5px;height:7px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:#2a1d12;z-index:2;animation:splash 2.3s ease-out infinite;opacity:0;top:48%}
+@keyframes splash{0%{transform:translate(0,0);opacity:0}8%{opacity:1}40%{transform:translate(var(--sx),-17px)}70%{transform:translate(calc(var(--sx)*1.7),2px);opacity:1}100%{transform:translate(calc(var(--sx)*1.9),6px);opacity:0}}
+.spill{position:absolute;top:30px;width:24px;height:150px;z-index:3;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent);mask-image:linear-gradient(180deg,#000 55%,transparent)}
+.spill.l{left:-6px}.spill.r{right:-6px}
+.spill i{position:absolute;left:5px;right:5px;top:0;bottom:0;border-radius:0 0 12px 12px;background:repeating-linear-gradient(180deg,#2a1d12 0 18px,#3b2a1a 18px 26px);animation:down .8s linear infinite;opacity:.92}
+.spill::after{content:"";position:absolute;left:8px;width:4px;top:0;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0));border-radius:4px}
+.landread{margin-top:40px;position:relative;z-index:1}
+
+/* ---------- vertical pipes: same oil, turned down ---------- */
+.vp{position:absolute;border-radius:8px;background:linear-gradient(90deg,#6f9fd6,#eaf3ff 32%,#bcd7f7 62%,#5f8fc8);border:1.5px solid #4f84c4;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.vp .vwin{position:absolute;left:4px;right:4px;top:0;bottom:0;overflow:hidden;background:linear-gradient(90deg,#cfd8e4,#e9eef5);box-shadow:inset 3px 0 6px rgba(20,30,45,.4)}
+.vp .vwin::after{content:"";position:absolute;left:0;top:0;bottom:0;width:30%;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,0));z-index:3}
+.voil{position:absolute;left:0;top:0;width:100%;height:200%;animation:vslosh 1.5s linear infinite}
+.voil.b{animation-duration:2.4s}
+.voil svg{position:absolute;inset:0;width:100%;height:100%}
+@keyframes vslosh{from{transform:translateY(-50%)}to{transform:translateY(0)}}
+.vbob{position:absolute;inset:0;animation:vbob2 1.6s ease-in-out infinite alternate}
+.vbob.s{animation-duration:1.1s;animation-delay:-.5s}
+@keyframes vbob2{from{transform:translateX(-.8px)}to{transform:translateX(.8px)}}
+.vb{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(255,210,140,.5));z-index:2;animation:vbub 2.6s ease-in-out infinite;top:-6px}
+@keyframes vbub{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(-3px,var(--vh,120px)) scale(.5);opacity:0}}
+.vcap{position:absolute;left:50%;transform:translateX(-50%);width:calc(100% + 14px);height:11px;border-radius:5px;background:linear-gradient(180deg,#9ec2ef,#5b8fd0);border:1.5px solid #4f84c4;z-index:4}
+.vcap.t{top:-8px}.vcap.bt{bottom:-8px}
+.manifold{grid-column:2;grid-row:1/span 3;margin:-8px 0 -8px;position:relative;border-radius:8px;background:linear-gradient(90deg,#6f9fd6,#eaf3ff 32%,#bcd7f7 62%,#5f8fc8);border:1.5px solid #4f84c4;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+.manifold .vwin{position:absolute;left:7px;right:7px;top:0;bottom:0;overflow:hidden;background:linear-gradient(90deg,#cfd8e4,#e9eef5);box-shadow:inset 3px 0 6px rgba(20,30,45,.4)}
+.manifold .vwin::after{content:"";position:absolute;left:0;top:0;bottom:0;width:30%;background:linear-gradient(90deg,rgba(255,255,255,.55),rgba(255,255,255,0));z-index:3}
+.inlet{position:relative;width:34px;height:66px;margin:0 auto}
+.inlet.vp{position:relative}
+.spout{width:22px;height:62px;z-index:4}
+.spout.l{left:-3px}.spout.r{right:-3px}
+.spout{top:70px}
+.vdrop{position:absolute;left:50%;margin-left:-2.5px;width:5px;height:7px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:#2a1d12;animation:vfall 1.5s ease-in infinite;opacity:0;top:100%}
+@keyframes vfall{0%{transform:translateY(-2px);opacity:0}15%{opacity:1}100%{transform:translateY(26px);opacity:0}}
+
+/* ---------- vertical pipes: falling stream ---------- */
+.vp .vwin::before,.manifold .vwin::before{content:"";position:absolute;left:50%;width:2px;margin-left:-1px;top:-48px;bottom:0;z-index:2;border-radius:2px;background:repeating-linear-gradient(180deg,rgba(255,214,150,0) 0 14px,rgba(255,214,150,.5) 14px 24px,rgba(255,214,150,0) 24px 48px);animation:streak .45s linear infinite}
+@keyframes streak{to{transform:translateY(48px)}}
+.vp .vwin,.manifold .vwin{background:linear-gradient(90deg,rgba(138,90,34,.28),rgba(233,238,245,.0) 22%,rgba(233,238,245,0) 78%,rgba(138,90,34,.28)),linear-gradient(90deg,#cfd8e4,#e9eef5)}
+/* ---------- flood ---------- */
+.flood{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden;display:none}
+body.home .flood{display:block}
+.flood .lvl{position:absolute;left:0;right:0;top:0;height:calc(100vh + 120px);transform:translateY(calc(100vh + 20px));will-change:transform}
+body.home.go .flood .lvl{animation:rise 20s cubic-bezier(.25,.05,.45,1) forwards}
+@keyframes rise{to{transform:translateY(-60px)}}
+.flood .surf{position:absolute;left:0;top:-40px;width:200%;height:60px;animation:slosh 7s linear infinite}
+.flood .surf.b{animation-duration:11s;animation-direction:reverse;top:-48px;opacity:.6}
+.flood svg{display:block;width:100%;height:100%}
+.flood .fill{position:absolute;left:0;right:0;top:19px;bottom:0;background:linear-gradient(180deg,rgba(18,11,5,.24),rgba(12,7,3,.32))}
+.flood .blobs{position:absolute;inset:0;background:radial-gradient(240px 160px at 20% 30%,rgba(255,170,70,.16),transparent 70%),radial-gradient(300px 200px at 70% 60%,rgba(255,160,50,.15),transparent 70%),radial-gradient(200px 140px at 45% 85%,rgba(255,190,100,.14),transparent 70%);animation:drift 9s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(-30px,10px)}to{transform:translate(40px,-14px)}}
+/* ---------- pages polish ---------- */
+.view h2.sec{display:flex;align-items:center;gap:12px;font-size:24px}
+.view h2.sec::after{content:"";flex:1;height:12px;border-radius:6px;border:1.5px solid #4f84c4;background:repeating-linear-gradient(90deg,#d8e9fb 0 18px,#a9cdf4 18px 22px);background-size:44px 100%;animation:flowx 1.6s linear infinite;opacity:.9;min-width:40px}
+@keyframes flowx{from{background-position:0 0}to{background-position:44px 0}}
+.rv{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+.rv.in{opacity:1;transform:none}
+.card{transition:transform .15s ease,box-shadow .15s ease}
+.card:hover{transform:translateY(-3px)}
+.panel{transition:box-shadow .2s ease}
+.panel:hover{box-shadow:0 3px 6px rgba(0,0,0,.2),0 16px 32px rgba(0,0,0,.24)}
+.brand svg{animation:wob 4s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+
+/* ---------- v4: explainers, units, motion ---------- */
+.panel{scroll-margin-top:78px}
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+.jump button{font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.04);border:1px dashed var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
+.jump button:hover{border-style:solid;border-color:var(--ink)}
+.read a,.facts a{color:#9cc8f7;text-underline-offset:2px}
+.ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0 16px}
+.ev .t{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:10px 12px;background:rgba(0,0,0,.12)}
+.ev .n{font-size:12.5px;color:var(--ink2);line-height:1.3;min-height:2.6em}
+.ev .v{font-size:22px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:2px}
+.ev .ab{font-size:12.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.ev .bar{height:4px;border-radius:2px;background:var(--grid);margin:8px 0 7px;position:relative;overflow:hidden}
+.ev .bar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:var(--c);transition:width 1.1s cubic-bezier(.2,.7,.2,1) .15s}
+.ev.in .bar i{width:var(--w)}
+.ev .tag{display:inline-block;font-size:11.5px;padding:1px 9px;border-radius:999px;border:1px solid var(--c);color:var(--ink)}
+.facts p{margin:0 0 10px;max-width:78ch}
+.facts p:last-child{margin-bottom:0}
+.hyp{margin:16px 0 0;padding:12px 14px;border-radius:10px;border:1px dashed var(--line);background:rgba(255,255,255,.03)}
+.hyp h3{font-size:12.5px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);font-weight:600}
+.hyp ul{margin:0;padding-left:18px}
+.hyp li{margin:0 0 5px;font-size:14px;max-width:78ch}
+.units{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin:0 0 14px}
+.units div{border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.45;color:var(--ink2);background:rgba(0,0,0,.12)}
+.units b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:2px}
+.net{margin:6px 0 10px}
+.flowln{animation:flowd 1.1s linear infinite}
+@keyframes flowd{to{stroke-dashoffset:-28}}
+.hubring{transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.7);opacity:0}}
+.gbar{transform-box:fill-box;transform-origin:50% 100%;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{transform:scaleY(0)}}
+.chart path.ln{transition:stroke-dashoffset 1.3s ease}
+.legend{row-gap:4px}
+@media (max-width:560px){.ev{grid-template-columns:1fr 1fr;gap:8px}.ev .t{padding:9px 10px}.ev .v{font-size:19px}.ev .n{min-height:3.9em}.ev .tag{font-size:11px;padding:1px 7px}.units{grid-template-columns:1fr 1fr}.units div{font-size:12.5px}}
+@media (max-width:760px){
+ .pipes{grid-template-columns:1fr;gap:26px}
+ .manifold{display:none}
+ .pipecard:nth-of-type(odd),.pipecard:nth-of-type(even){grid-column:1;--dir:normal}
+ .plate{margin:0 26px}
+ .hero h1{font-size:30px}
+ .topin .nav{margin-left:0;flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}
+ .nav a{white-space:nowrap}
+ .pj{display:none}
+ .spout{display:none}
+}
+</style>
+
+<div class="topbar"><div class="topin">
+  <a class="brand" href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="8" width="22" height="8" rx="2" fill="#d8e9fb" stroke="#5b9be0" stroke-width="1.6"/><rect x="3" y="5" width="3" height="14" rx="1" fill="#5b9be0"/><rect x="18" y="5" width="3" height="14" rx="1" fill="#5b9be0"/></svg>NGTL Flow Monitor</a>
+  <nav class="nav" aria-label="Pages"><a href="#/flows" data-tab="flows">Pipeline flows</a><a href="#/market" data-tab="market">Storage and price</a><a href="#/link" data-tab="link">Flows against price</a><a href="#/case" data-tab="case">January 2026</a><a href="#/ops" data-tab="ops">Operations checks</a><a href="#/method" data-tab="method">Method and limits</a></nav>
+</div></div>
+
+<div class="wrap">
+  <div class="view" id="view-home" data-page="home" hidden>
+    <div class="hero">
+      <div class="inlet vp"><div class="vcap t"></div><div class="vwin"><div class="vbob"><div class="voil b"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M5.1,0 L4.9,5 L5.1,10 L5.9,15 L7.0,20 L8.2,25 L9.4,30 L10.1,35 L10.3,40 L9.8,45 L8.8,50 L7.4,55 L5.9,60 L4.5,65 L3.5,70 L3.2,75 L3.6,80 L4.5,85 L5.9,90 L7.5,95 L8.9,100 L9.9,105 L10.3,110 L10.1,115 L9.3,120 L8.2,125 L6.9,130 L5.8,135 L5.1,140 L4.9,145 L5.2,150 L5.9,155 L6.7,160 L7.6,165 L8.2,170 L8.4,175 L8.2,180 L7.5,185 L6.7,190 L5.8,195 L5.1,200 L4.9,205 L5.1,210 L5.9,215 L7.0,220 L8.2,225 L9.4,230 L10.1,235 L10.3,240 L9.8,245 L8.8,250 L7.4,255 L5.9,260 L4.5,265 L3.5,270 L3.2,275 L3.6,280 L4.5,285 L5.9,290 L7.5,295 L8.9,300 L9.9,305 L10.3,310 L10.1,315 L9.3,320 L8.2,325 L6.9,330 L5.8,335 L5.1,340 L4.9,345 L5.2,350 L5.9,355 L6.7,360 L7.6,365 L8.2,370 L8.4,375 L8.2,380 L7.5,385 L6.7,390 L5.8,395 L5.1,400 L54.9,400 L53.5,395 L51.9,390 L50.5,385 L49.6,380 L49.2,375 L49.5,370 L50.5,365 L51.9,360 L53.4,355 L54.8,350 L55.8,345 L56.3,340 L56.1,335 L55.4,330 L54.2,325 L53.0,320 L51.9,315 L51.1,310 L50.9,305 L51.1,300 L51.8,295 L52.7,290 L53.5,285 L54.2,280 L54.4,275 L54.2,270 L53.6,265 L52.7,260 L51.9,255 L51.2,250 L50.9,245 L51.1,240 L51.8,235 L52.9,230 L54.2,225 L55.3,220 L56.1,215 L56.3,210 L55.9,205 L54.9,200 L53.5,195 L51.9,190 L50.5,185 L49.6,180 L49.2,175 L49.5,170 L50.5,165 L51.9,160 L53.4,155 L54.8,150 L55.8,145 L56.3,140 L56.1,135 L55.4,130 L54.2,125 L53.0,120 L51.9,115 L51.1,110 L50.9,105 L51.1,100 L51.8,95 L52.7,90 L53.5,85 L54.2,80 L54.4,75 L54.2,70 L53.6,65 L52.7,60 L51.9,55 L51.2,50 L50.9,45 L51.1,40 L51.8,35 L52.9,30 L54.2,25 L55.3,20 L56.1,15 L56.3,10 L55.9,5 L54.9,0 Z" fill="#8a5a22" opacity=".85"/></svg></div></div><div class="vbob s"><div class="voil"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M14.5,0 L13.5,5 L12.9,10 L13.2,15 L14.2,20 L15.7,25 L17.1,30 L17.8,35 L17.5,40 L16.3,45 L14.5,50 L12.7,55 L11.5,60 L11.2,65 L11.9,70 L13.3,75 L14.8,80 L15.8,85 L16.1,90 L15.5,95 L14.5,100 L13.5,105 L12.9,110 L13.2,115 L14.2,120 L15.7,125 L17.1,130 L17.8,135 L17.5,140 L16.3,145 L14.5,150 L12.7,155 L11.5,160 L11.2,165 L11.9,170 L13.3,175 L14.8,180 L15.8,185 L16.1,190 L15.5,195 L14.5,200 L13.5,205 L12.9,210 L13.2,215 L14.2,220 L15.7,225 L17.1,230 L17.8,235 L17.5,240 L16.3,245 L14.5,250 L12.7,255 L11.5,260 L11.2,265 L11.9,270 L13.3,275 L14.8,280 L15.8,285 L16.1,290 L15.5,295 L14.5,300 L13.5,305 L12.9,310 L13.2,315 L14.2,320 L15.7,325 L17.1,330 L17.8,335 L17.5,340 L16.3,345 L14.5,350 L12.7,355 L11.5,360 L11.2,365 L11.9,370 L13.3,375 L14.8,380 L15.8,385 L16.1,390 L15.5,395 L14.5,400 L45.5,400 L43.7,395 L42.5,390 L42.2,385 L42.9,380 L44.3,375 L45.8,370 L46.8,365 L47.1,360 L46.5,355 L45.5,350 L44.5,345 L43.9,340 L44.2,335 L45.2,330 L46.7,325 L48.1,320 L48.8,315 L48.5,310 L47.3,305 L45.5,300 L43.7,295 L42.5,290 L42.2,285 L42.9,280 L44.3,275 L45.8,270 L46.8,265 L47.1,260 L46.5,255 L45.5,250 L44.5,245 L43.9,240 L44.2,235 L45.2,230 L46.7,225 L48.1,220 L48.8,215 L48.5,210 L47.3,205 L45.5,200 L43.7,195 L42.5,190 L42.2,185 L42.9,180 L44.3,175 L45.8,170 L46.8,165 L47.1,160 L46.5,155 L45.5,150 L44.5,145 L43.9,140 L44.2,135 L45.2,130 L46.7,125 L48.1,120 L48.8,115 L48.5,110 L47.3,105 L45.5,100 L43.7,95 L42.5,90 L42.2,85 L42.9,80 L44.3,75 L45.8,70 L46.8,65 L47.1,60 L46.5,55 L45.5,50 L44.5,45 L43.9,40 L44.2,35 L45.2,30 L46.7,25 L48.1,20 L48.8,15 L48.5,10 L47.3,5 L45.5,0 Z" fill="#2a1d12"/></svg></div></div></div></div>
+      <h1>NGTL Flow Monitor</h1>
+      <span class="chip" id="asof">Loading…</span>
+    </div>
+    <div class="pipes">
+<div class="manifold" aria-hidden="true"><div class="vwin"><div class="vbob"><div class="voil b"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M5.1,0 L4.9,5 L5.1,10 L5.9,15 L7.0,20 L8.2,25 L9.4,30 L10.1,35 L10.3,40 L9.8,45 L8.8,50 L7.4,55 L5.9,60 L4.5,65 L3.5,70 L3.2,75 L3.6,80 L4.5,85 L5.9,90 L7.5,95 L8.9,100 L9.9,105 L10.3,110 L10.1,115 L9.3,120 L8.2,125 L6.9,130 L5.8,135 L5.1,140 L4.9,145 L5.2,150 L5.9,155 L6.7,160 L7.6,165 L8.2,170 L8.4,175 L8.2,180 L7.5,185 L6.7,190 L5.8,195 L5.1,200 L4.9,205 L5.1,210 L5.9,215 L7.0,220 L8.2,225 L9.4,230 L10.1,235 L10.3,240 L9.8,245 L8.8,250 L7.4,255 L5.9,260 L4.5,265 L3.5,270 L3.2,275 L3.6,280 L4.5,285 L5.9,290 L7.5,295 L8.9,300 L9.9,305 L10.3,310 L10.1,315 L9.3,320 L8.2,325 L6.9,330 L5.8,335 L5.1,340 L4.9,345 L5.2,350 L5.9,355 L6.7,360 L7.6,365 L8.2,370 L8.4,375 L8.2,380 L7.5,385 L6.7,390 L5.8,395 L5.1,400 L54.9,400 L53.5,395 L51.9,390 L50.5,385 L49.6,380 L49.2,375 L49.5,370 L50.5,365 L51.9,360 L53.4,355 L54.8,350 L55.8,345 L56.3,340 L56.1,335 L55.4,330 L54.2,325 L53.0,320 L51.9,315 L51.1,310 L50.9,305 L51.1,300 L51.8,295 L52.7,290 L53.5,285 L54.2,280 L54.4,275 L54.2,270 L53.6,265 L52.7,260 L51.9,255 L51.2,250 L50.9,245 L51.1,240 L51.8,235 L52.9,230 L54.2,225 L55.3,220 L56.1,215 L56.3,210 L55.9,205 L54.9,200 L53.5,195 L51.9,190 L50.5,185 L49.6,180 L49.2,175 L49.5,170 L50.5,165 L51.9,160 L53.4,155 L54.8,150 L55.8,145 L56.3,140 L56.1,135 L55.4,130 L54.2,125 L53.0,120 L51.9,115 L51.1,110 L50.9,105 L51.1,100 L51.8,95 L52.7,90 L53.5,85 L54.2,80 L54.4,75 L54.2,70 L53.6,65 L52.7,60 L51.9,55 L51.2,50 L50.9,45 L51.1,40 L51.8,35 L52.9,30 L54.2,25 L55.3,20 L56.1,15 L56.3,10 L55.9,5 L54.9,0 Z" fill="#8a5a22" opacity=".85"/></svg></div></div><div class="vbob s"><div class="voil"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M14.5,0 L13.5,5 L12.9,10 L13.2,15 L14.2,20 L15.7,25 L17.1,30 L17.8,35 L17.5,40 L16.3,45 L14.5,50 L12.7,55 L11.5,60 L11.2,65 L11.9,70 L13.3,75 L14.8,80 L15.8,85 L16.1,90 L15.5,95 L14.5,100 L13.5,105 L12.9,110 L13.2,115 L14.2,120 L15.7,125 L17.1,130 L17.8,135 L17.5,140 L16.3,145 L14.5,150 L12.7,155 L11.5,160 L11.2,165 L11.9,170 L13.3,175 L14.8,180 L15.8,185 L16.1,190 L15.5,195 L14.5,200 L13.5,205 L12.9,210 L13.2,215 L14.2,220 L15.7,225 L17.1,230 L17.8,235 L17.5,240 L16.3,245 L14.5,250 L12.7,255 L11.5,260 L11.2,265 L11.9,270 L13.3,275 L14.8,280 L15.8,285 L16.1,290 L15.5,295 L14.5,300 L13.5,305 L12.9,310 L13.2,315 L14.2,320 L15.7,325 L17.1,330 L17.8,335 L17.5,340 L16.3,345 L14.5,350 L12.7,355 L11.5,360 L11.2,365 L11.9,370 L13.3,375 L14.8,380 L15.8,385 L16.1,390 L15.5,395 L14.5,400 L45.5,400 L43.7,395 L42.5,390 L42.2,385 L42.9,380 L44.3,375 L45.8,370 L46.8,365 L47.1,360 L46.5,355 L45.5,350 L44.5,345 L43.9,340 L44.2,335 L45.2,330 L46.7,325 L48.1,320 L48.8,315 L48.5,310 L47.3,305 L45.5,300 L43.7,295 L42.5,290 L42.2,285 L42.9,280 L44.3,275 L45.8,270 L46.8,265 L47.1,260 L46.5,255 L45.5,250 L44.5,245 L43.9,240 L44.2,235 L45.2,230 L46.7,225 L48.1,220 L48.8,215 L48.5,210 L47.3,205 L45.5,200 L43.7,195 L42.5,190 L42.2,185 L42.9,180 L44.3,175 L45.8,170 L46.8,165 L47.1,160 L46.5,155 L45.5,150 L44.5,145 L43.9,140 L44.2,135 L45.2,130 L46.7,125 L48.1,120 L48.8,115 L48.5,110 L47.3,105 L45.5,100 L43.7,95 L42.5,90 L42.2,85 L42.9,80 L44.3,75 L45.8,70 L46.8,65 L47.1,60 L46.5,55 L45.5,50 L44.5,45 L43.9,40 L44.2,35 L45.2,30 L46.7,25 L48.1,20 L48.8,15 L48.5,10 L47.3,5 L45.5,0 Z" fill="#2a1d12"/></svg></div></div><i class="vb" style="left:18%;width:7px;height:7px;animation-delay:0.0s;--vh:300px"></i><i class="vb" style="left:44%;width:7px;height:7px;animation-delay:-0.7s;--vh:300px"></i><i class="vb" style="left:70%;width:7px;height:7px;animation-delay:-1.4s;--vh:300px"></i><i class="vb" style="left:96%;width:7px;height:7px;animation-delay:-2.1s;--vh:300px"></i></div></div>
+<a class="pipecard" href="#/flows" style="--p:#d8e9fb;--pd:#5b9be0;--pl:#f1f8ff">
+ <div class="plate"><span class="num">01</span><span class="ptxt"><b>Pipeline flows</b><small>How full East Gate, West Gate and James River are, and why</small></span><svg class="gauge" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="19" r="13" fill="#fff" stroke="#5b9be0" stroke-width="2.5"/><path d="M7 22a11 11 0 0 1 20 0" fill="none" stroke="#ddd" stroke-width="3"/><path d="M21 9.5a11 11 0 0 1 6 12.5" fill="none" stroke="#e0708f" stroke-width="3"/><g class="needle"><line x1="17" y1="19" x2="17" y2="9" stroke="#333" stroke-width="2" stroke-linecap="round"/></g><circle cx="17" cy="19" r="2.4" fill="#333"/></svg></div>
+ <div class="tube"><span class="fl l"></span><span class="fl r"></span><span class="col" style="left:28%"></span><span class="col" style="left:62%"></span>
+  <div class="win"><div class="bob"><div class="oil b"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,23.6 L5,24.5 L10,24.9 L15,24.9 L20,24.4 L25,23.5 L30,22.2 L35,20.7 L40,19.1 L45,17.7 L50,16.4 L55,15.5 L60,15.1 L65,15.1 L70,15.6 L75,16.5 L80,17.8 L85,19.3 L90,20.9 L95,22.3 L100,23.6 L105,24.5 L110,24.9 L115,24.9 L120,24.4 L125,23.5 L130,22.2 L135,20.7 L140,19.1 L145,17.7 L150,16.4 L155,15.5 L160,15.1 L165,15.1 L170,15.6 L175,16.5 L180,17.8 L185,19.3 L190,20.9 L195,22.3 L200,23.6 L205,24.5 L210,24.9 L215,24.9 L220,24.4 L225,23.5 L230,22.2 L235,20.7 L240,19.1 L245,17.7 L250,16.4 L255,15.5 L260,15.1 L265,15.1 L270,15.6 L275,16.5 L280,17.8 L285,19.3 L290,20.9 L295,22.3 L300,23.6 L305,24.5 L310,24.9 L315,24.9 L320,24.4 L325,23.5 L330,22.2 L335,20.7 L340,19.1 L345,17.7 L350,16.4 L355,15.5 L360,15.1 L365,15.1 L370,15.6 L375,16.5 L380,17.8 L385,19.3 L390,20.9 L395,22.3 L400,23.6 L400,60 L0,60 Z" fill="#8a5a22" opacity="0.85"/></svg></div></div><div class="bob s"><div class="oil"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,20.0 L5,22.4 L10,23.8 L15,23.8 L20,22.4 L25,20.0 L30,17.6 L35,16.2 L40,16.2 L45,17.6 L50,20.0 L55,22.4 L60,23.8 L65,23.8 L70,22.4 L75,20.0 L80,17.6 L85,16.2 L90,16.2 L95,17.6 L100,20.0 L105,22.4 L110,23.8 L115,23.8 L120,22.4 L125,20.0 L130,17.6 L135,16.2 L140,16.2 L145,17.6 L150,20.0 L155,22.4 L160,23.8 L165,23.8 L170,22.4 L175,20.0 L180,17.6 L185,16.2 L190,16.2 L195,17.6 L200,20.0 L205,22.4 L210,23.8 L215,23.8 L220,22.4 L225,20.0 L230,17.6 L235,16.2 L240,16.2 L245,17.6 L250,20.0 L255,22.4 L260,23.8 L265,23.8 L270,22.4 L275,20.0 L280,17.6 L285,16.2 L290,16.2 L295,17.6 L300,20.0 L305,22.4 L310,23.8 L315,23.8 L320,22.4 L325,20.0 L330,17.6 L335,16.2 L340,16.2 L345,17.6 L350,20.0 L355,22.4 L360,23.8 L365,23.8 L370,22.4 L375,20.0 L380,17.6 L385,16.2 L390,16.2 L395,17.6 L400,20.0 L400,60 L0,60 Z" fill="#2a1d12" opacity="1"/></svg></div></div><i class="bub" style="left:12%;width:5px;height:5px;--bx:-14px;animation-delay:0.0s"></i><i class="bub" style="left:29%;width:7px;height:7px;--bx:-13px;animation-delay:-0.6s"></i><i class="bub" style="left:46%;width:9px;height:9px;--bx:-12px;animation-delay:-1.2s"></i><i class="bub" style="left:63%;width:5px;height:5px;--bx:-11px;animation-delay:-1.8s"></i><i class="bub" style="left:80%;width:7px;height:7px;--bx:-10px;animation-delay:-2.4s"></i><i class="drop" style="left:18%;--sx:-10px;animation-delay:0.0s"></i><i class="drop" style="left:42%;--sx:-10px;animation-delay:-0.7s"></i><i class="drop" style="left:66%;--sx:-10px;animation-delay:-1.4s"></i><span class="shine"></span></div>
+  <span class="vp spout l"><span class="vwin"><span class="vbob"><span class="voil b"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M5.1,0 L4.9,5 L5.1,10 L5.9,15 L7.0,20 L8.2,25 L9.4,30 L10.1,35 L10.3,40 L9.8,45 L8.8,50 L7.4,55 L5.9,60 L4.5,65 L3.5,70 L3.2,75 L3.6,80 L4.5,85 L5.9,90 L7.5,95 L8.9,100 L9.9,105 L10.3,110 L10.1,115 L9.3,120 L8.2,125 L6.9,130 L5.8,135 L5.1,140 L4.9,145 L5.2,150 L5.9,155 L6.7,160 L7.6,165 L8.2,170 L8.4,175 L8.2,180 L7.5,185 L6.7,190 L5.8,195 L5.1,200 L4.9,205 L5.1,210 L5.9,215 L7.0,220 L8.2,225 L9.4,230 L10.1,235 L10.3,240 L9.8,245 L8.8,250 L7.4,255 L5.9,260 L4.5,265 L3.5,270 L3.2,275 L3.6,280 L4.5,285 L5.9,290 L7.5,295 L8.9,300 L9.9,305 L10.3,310 L10.1,315 L9.3,320 L8.2,325 L6.9,330 L5.8,335 L5.1,340 L4.9,345 L5.2,350 L5.9,355 L6.7,360 L7.6,365 L8.2,370 L8.4,375 L8.2,380 L7.5,385 L6.7,390 L5.8,395 L5.1,400 L54.9,400 L53.5,395 L51.9,390 L50.5,385 L49.6,380 L49.2,375 L49.5,370 L50.5,365 L51.9,360 L53.4,355 L54.8,350 L55.8,345 L56.3,340 L56.1,335 L55.4,330 L54.2,325 L53.0,320 L51.9,315 L51.1,310 L50.9,305 L51.1,300 L51.8,295 L52.7,290 L53.5,285 L54.2,280 L54.4,275 L54.2,270 L53.6,265 L52.7,260 L51.9,255 L51.2,250 L50.9,245 L51.1,240 L51.8,235 L52.9,230 L54.2,225 L55.3,220 L56.1,215 L56.3,210 L55.9,205 L54.9,200 L53.5,195 L51.9,190 L50.5,185 L49.6,180 L49.2,175 L49.5,170 L50.5,165 L51.9,160 L53.4,155 L54.8,150 L55.8,145 L56.3,140 L56.1,135 L55.4,130 L54.2,125 L53.0,120 L51.9,115 L51.1,110 L50.9,105 L51.1,100 L51.8,95 L52.7,90 L53.5,85 L54.2,80 L54.4,75 L54.2,70 L53.6,65 L52.7,60 L51.9,55 L51.2,50 L50.9,45 L51.1,40 L51.8,35 L52.9,30 L54.2,25 L55.3,20 L56.1,15 L56.3,10 L55.9,5 L54.9,0 Z" fill="#8a5a22" opacity=".85"/></svg></span></span><span class="vbob s"><span class="voil"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M14.5,0 L13.5,5 L12.9,10 L13.2,15 L14.2,20 L15.7,25 L17.1,30 L17.8,35 L17.5,40 L16.3,45 L14.5,50 L12.7,55 L11.5,60 L11.2,65 L11.9,70 L13.3,75 L14.8,80 L15.8,85 L16.1,90 L15.5,95 L14.5,100 L13.5,105 L12.9,110 L13.2,115 L14.2,120 L15.7,125 L17.1,130 L17.8,135 L17.5,140 L16.3,145 L14.5,150 L12.7,155 L11.5,160 L11.2,165 L11.9,170 L13.3,175 L14.8,180 L15.8,185 L16.1,190 L15.5,195 L14.5,200 L13.5,205 L12.9,210 L13.2,215 L14.2,220 L15.7,225 L17.1,230 L17.8,235 L17.5,240 L16.3,245 L14.5,250 L12.7,255 L11.5,260 L11.2,265 L11.9,270 L13.3,275 L14.8,280 L15.8,285 L16.1,290 L15.5,295 L14.5,300 L13.5,305 L12.9,310 L13.2,315 L14.2,320 L15.7,325 L17.1,330 L17.8,335 L17.5,340 L16.3,345 L14.5,350 L12.7,355 L11.5,360 L11.2,365 L11.9,370 L13.3,375 L14.8,380 L15.8,385 L16.1,390 L15.5,395 L14.5,400 L45.5,400 L43.7,395 L42.5,390 L42.2,385 L42.9,380 L44.3,375 L45.8,370 L46.8,365 L47.1,360 L46.5,355 L45.5,350 L44.5,345 L43.9,340 L44.2,335 L45.2,330 L46.7,325 L48.1,320 L48.8,315 L48.5,310 L47.3,305 L45.5,300 L43.7,295 L42.5,290 L42.2,285 L42.9,280 L44.3,275 L45.8,270 L46.8,265 L47.1,260 L46.5,255 L45.5,250 L44.5,245 L43.9,240 L44.2,235 L45.2,230 L46.7,225 L48.1,220 L48.8,215 L48.5,210 L47.3,205 L45.5,200 L43.7,195 L42.5,190 L42.2,185 L42.9,180 L44.3,175 L45.8,170 L46.8,165 L47.1,160 L46.5,155 L45.5,150 L44.5,145 L43.9,140 L44.2,135 L45.2,130 L46.7,125 L48.1,120 L48.8,115 L48.5,110 L47.3,105 L45.5,100 L43.7,95 L42.5,90 L42.2,85 L42.9,80 L44.3,75 L45.8,70 L46.8,65 L47.1,60 L46.5,55 L45.5,50 L44.5,45 L43.9,40 L44.2,35 L45.2,30 L46.7,25 L48.1,20 L48.8,15 L48.5,10 L47.3,5 L45.5,0 Z" fill="#2a1d12"/></svg></span></span></span><span class="vcap bt"></span><i class="vdrop"></i><i class="vdrop" style="animation-delay:-.75s"></i></span>
+ </div>
+</a>
+<a class="pipecard" href="#/market" style="--p:#d6f1e6;--pd:#3fb08a;--pl:#effbf6">
+ <div class="plate"><span class="num">02</span><span class="ptxt"><b>Storage and price</b><small>US storage against normal, Henry Hub trend, the storage-report test</small></span><svg class="gauge" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="19" r="13" fill="#fff" stroke="#3fb08a" stroke-width="2.5"/><path d="M7 22a11 11 0 0 1 20 0" fill="none" stroke="#ddd" stroke-width="3"/><path d="M21 9.5a11 11 0 0 1 6 12.5" fill="none" stroke="#e0708f" stroke-width="3"/><g class="needle"><line x1="17" y1="19" x2="17" y2="9" stroke="#333" stroke-width="2" stroke-linecap="round"/></g><circle cx="17" cy="19" r="2.4" fill="#333"/></svg></div>
+ <div class="tube"><span class="fl l"></span><span class="fl r"></span><span class="col" style="left:28%"></span><span class="col" style="left:62%"></span>
+  <div class="win"><div class="bob"><div class="oil b"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,23.6 L5,24.5 L10,24.9 L15,24.9 L20,24.4 L25,23.5 L30,22.2 L35,20.7 L40,19.1 L45,17.7 L50,16.4 L55,15.5 L60,15.1 L65,15.1 L70,15.6 L75,16.5 L80,17.8 L85,19.3 L90,20.9 L95,22.3 L100,23.6 L105,24.5 L110,24.9 L115,24.9 L120,24.4 L125,23.5 L130,22.2 L135,20.7 L140,19.1 L145,17.7 L150,16.4 L155,15.5 L160,15.1 L165,15.1 L170,15.6 L175,16.5 L180,17.8 L185,19.3 L190,20.9 L195,22.3 L200,23.6 L205,24.5 L210,24.9 L215,24.9 L220,24.4 L225,23.5 L230,22.2 L235,20.7 L240,19.1 L245,17.7 L250,16.4 L255,15.5 L260,15.1 L265,15.1 L270,15.6 L275,16.5 L280,17.8 L285,19.3 L290,20.9 L295,22.3 L300,23.6 L305,24.5 L310,24.9 L315,24.9 L320,24.4 L325,23.5 L330,22.2 L335,20.7 L340,19.1 L345,17.7 L350,16.4 L355,15.5 L360,15.1 L365,15.1 L370,15.6 L375,16.5 L380,17.8 L385,19.3 L390,20.9 L395,22.3 L400,23.6 L400,60 L0,60 Z" fill="#8a5a22" opacity="0.85"/></svg></div></div><div class="bob s"><div class="oil"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,20.0 L5,22.4 L10,23.8 L15,23.8 L20,22.4 L25,20.0 L30,17.6 L35,16.2 L40,16.2 L45,17.6 L50,20.0 L55,22.4 L60,23.8 L65,23.8 L70,22.4 L75,20.0 L80,17.6 L85,16.2 L90,16.2 L95,17.6 L100,20.0 L105,22.4 L110,23.8 L115,23.8 L120,22.4 L125,20.0 L130,17.6 L135,16.2 L140,16.2 L145,17.6 L150,20.0 L155,22.4 L160,23.8 L165,23.8 L170,22.4 L175,20.0 L180,17.6 L185,16.2 L190,16.2 L195,17.6 L200,20.0 L205,22.4 L210,23.8 L215,23.8 L220,22.4 L225,20.0 L230,17.6 L235,16.2 L240,16.2 L245,17.6 L250,20.0 L255,22.4 L260,23.8 L265,23.8 L270,22.4 L275,20.0 L280,17.6 L285,16.2 L290,16.2 L295,17.6 L300,20.0 L305,22.4 L310,23.8 L315,23.8 L320,22.4 L325,20.0 L330,17.6 L335,16.2 L340,16.2 L345,17.6 L350,20.0 L355,22.4 L360,23.8 L365,23.8 L370,22.4 L375,20.0 L380,17.6 L385,16.2 L390,16.2 L395,17.6 L400,20.0 L400,60 L0,60 Z" fill="#2a1d12" opacity="1"/></svg></div></div><i class="bub" style="left:12%;width:5px;height:5px;--bx:14px;animation-delay:0.0s"></i><i class="bub" style="left:29%;width:7px;height:7px;--bx:15px;animation-delay:-0.6s"></i><i class="bub" style="left:46%;width:9px;height:9px;--bx:16px;animation-delay:-1.2s"></i><i class="bub" style="left:63%;width:5px;height:5px;--bx:17px;animation-delay:-1.8s"></i><i class="bub" style="left:80%;width:7px;height:7px;--bx:18px;animation-delay:-2.4s"></i><i class="drop" style="left:18%;--sx:10px;animation-delay:0.0s"></i><i class="drop" style="left:42%;--sx:10px;animation-delay:-0.7s"></i><i class="drop" style="left:66%;--sx:10px;animation-delay:-1.4s"></i><span class="shine"></span></div>
+  <span class="vp spout r"><span class="vwin"><span class="vbob"><span class="voil b"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M5.1,0 L4.9,5 L5.1,10 L5.9,15 L7.0,20 L8.2,25 L9.4,30 L10.1,35 L10.3,40 L9.8,45 L8.8,50 L7.4,55 L5.9,60 L4.5,65 L3.5,70 L3.2,75 L3.6,80 L4.5,85 L5.9,90 L7.5,95 L8.9,100 L9.9,105 L10.3,110 L10.1,115 L9.3,120 L8.2,125 L6.9,130 L5.8,135 L5.1,140 L4.9,145 L5.2,150 L5.9,155 L6.7,160 L7.6,165 L8.2,170 L8.4,175 L8.2,180 L7.5,185 L6.7,190 L5.8,195 L5.1,200 L4.9,205 L5.1,210 L5.9,215 L7.0,220 L8.2,225 L9.4,230 L10.1,235 L10.3,240 L9.8,245 L8.8,250 L7.4,255 L5.9,260 L4.5,265 L3.5,270 L3.2,275 L3.6,280 L4.5,285 L5.9,290 L7.5,295 L8.9,300 L9.9,305 L10.3,310 L10.1,315 L9.3,320 L8.2,325 L6.9,330 L5.8,335 L5.1,340 L4.9,345 L5.2,350 L5.9,355 L6.7,360 L7.6,365 L8.2,370 L8.4,375 L8.2,380 L7.5,385 L6.7,390 L5.8,395 L5.1,400 L54.9,400 L53.5,395 L51.9,390 L50.5,385 L49.6,380 L49.2,375 L49.5,370 L50.5,365 L51.9,360 L53.4,355 L54.8,350 L55.8,345 L56.3,340 L56.1,335 L55.4,330 L54.2,325 L53.0,320 L51.9,315 L51.1,310 L50.9,305 L51.1,300 L51.8,295 L52.7,290 L53.5,285 L54.2,280 L54.4,275 L54.2,270 L53.6,265 L52.7,260 L51.9,255 L51.2,250 L50.9,245 L51.1,240 L51.8,235 L52.9,230 L54.2,225 L55.3,220 L56.1,215 L56.3,210 L55.9,205 L54.9,200 L53.5,195 L51.9,190 L50.5,185 L49.6,180 L49.2,175 L49.5,170 L50.5,165 L51.9,160 L53.4,155 L54.8,150 L55.8,145 L56.3,140 L56.1,135 L55.4,130 L54.2,125 L53.0,120 L51.9,115 L51.1,110 L50.9,105 L51.1,100 L51.8,95 L52.7,90 L53.5,85 L54.2,80 L54.4,75 L54.2,70 L53.6,65 L52.7,60 L51.9,55 L51.2,50 L50.9,45 L51.1,40 L51.8,35 L52.9,30 L54.2,25 L55.3,20 L56.1,15 L56.3,10 L55.9,5 L54.9,0 Z" fill="#8a5a22" opacity=".85"/></svg></span></span><span class="vbob s"><span class="voil"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M14.5,0 L13.5,5 L12.9,10 L13.2,15 L14.2,20 L15.7,25 L17.1,30 L17.8,35 L17.5,40 L16.3,45 L14.5,50 L12.7,55 L11.5,60 L11.2,65 L11.9,70 L13.3,75 L14.8,80 L15.8,85 L16.1,90 L15.5,95 L14.5,100 L13.5,105 L12.9,110 L13.2,115 L14.2,120 L15.7,125 L17.1,130 L17.8,135 L17.5,140 L16.3,145 L14.5,150 L12.7,155 L11.5,160 L11.2,165 L11.9,170 L13.3,175 L14.8,180 L15.8,185 L16.1,190 L15.5,195 L14.5,200 L13.5,205 L12.9,210 L13.2,215 L14.2,220 L15.7,225 L17.1,230 L17.8,235 L17.5,240 L16.3,245 L14.5,250 L12.7,255 L11.5,260 L11.2,265 L11.9,270 L13.3,275 L14.8,280 L15.8,285 L16.1,290 L15.5,295 L14.5,300 L13.5,305 L12.9,310 L13.2,315 L14.2,320 L15.7,325 L17.1,330 L17.8,335 L17.5,340 L16.3,345 L14.5,350 L12.7,355 L11.5,360 L11.2,365 L11.9,370 L13.3,375 L14.8,380 L15.8,385 L16.1,390 L15.5,395 L14.5,400 L45.5,400 L43.7,395 L42.5,390 L42.2,385 L42.9,380 L44.3,375 L45.8,370 L46.8,365 L47.1,360 L46.5,355 L45.5,350 L44.5,345 L43.9,340 L44.2,335 L45.2,330 L46.7,325 L48.1,320 L48.8,315 L48.5,310 L47.3,305 L45.5,300 L43.7,295 L42.5,290 L42.2,285 L42.9,280 L44.3,275 L45.8,270 L46.8,265 L47.1,260 L46.5,255 L45.5,250 L44.5,245 L43.9,240 L44.2,235 L45.2,230 L46.7,225 L48.1,220 L48.8,215 L48.5,210 L47.3,205 L45.5,200 L43.7,195 L42.5,190 L42.2,185 L42.9,180 L44.3,175 L45.8,170 L46.8,165 L47.1,160 L46.5,155 L45.5,150 L44.5,145 L43.9,140 L44.2,135 L45.2,130 L46.7,125 L48.1,120 L48.8,115 L48.5,110 L47.3,105 L45.5,100 L43.7,95 L42.5,90 L42.2,85 L42.9,80 L44.3,75 L45.8,70 L46.8,65 L47.1,60 L46.5,55 L45.5,50 L44.5,45 L43.9,40 L44.2,35 L45.2,30 L46.7,25 L48.1,20 L48.8,15 L48.5,10 L47.3,5 L45.5,0 Z" fill="#2a1d12"/></svg></span></span></span><span class="vcap bt"></span><i class="vdrop"></i><i class="vdrop" style="animation-delay:-.75s"></i></span>
+ </div>
+</a>
+<a class="pipecard" href="#/link" style="--p:#e7e0fb;--pd:#8a73e0;--pl:#f6f2ff">
+ <div class="plate"><span class="num">03</span><span class="ptxt"><b>Flows against price</b><small>Alberta's discount to Henry Hub, and the pipe behind it</small></span><svg class="gauge" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="19" r="13" fill="#fff" stroke="#8a73e0" stroke-width="2.5"/><path d="M7 22a11 11 0 0 1 20 0" fill="none" stroke="#ddd" stroke-width="3"/><path d="M21 9.5a11 11 0 0 1 6 12.5" fill="none" stroke="#e0708f" stroke-width="3"/><g class="needle"><line x1="17" y1="19" x2="17" y2="9" stroke="#333" stroke-width="2" stroke-linecap="round"/></g><circle cx="17" cy="19" r="2.4" fill="#333"/></svg></div>
+ <div class="tube"><span class="fl l"></span><span class="fl r"></span><span class="col" style="left:28%"></span><span class="col" style="left:62%"></span>
+  <div class="win"><div class="bob"><div class="oil b"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,23.6 L5,24.5 L10,24.9 L15,24.9 L20,24.4 L25,23.5 L30,22.2 L35,20.7 L40,19.1 L45,17.7 L50,16.4 L55,15.5 L60,15.1 L65,15.1 L70,15.6 L75,16.5 L80,17.8 L85,19.3 L90,20.9 L95,22.3 L100,23.6 L105,24.5 L110,24.9 L115,24.9 L120,24.4 L125,23.5 L130,22.2 L135,20.7 L140,19.1 L145,17.7 L150,16.4 L155,15.5 L160,15.1 L165,15.1 L170,15.6 L175,16.5 L180,17.8 L185,19.3 L190,20.9 L195,22.3 L200,23.6 L205,24.5 L210,24.9 L215,24.9 L220,24.4 L225,23.5 L230,22.2 L235,20.7 L240,19.1 L245,17.7 L250,16.4 L255,15.5 L260,15.1 L265,15.1 L270,15.6 L275,16.5 L280,17.8 L285,19.3 L290,20.9 L295,22.3 L300,23.6 L305,24.5 L310,24.9 L315,24.9 L320,24.4 L325,23.5 L330,22.2 L335,20.7 L340,19.1 L345,17.7 L350,16.4 L355,15.5 L360,15.1 L365,15.1 L370,15.6 L375,16.5 L380,17.8 L385,19.3 L390,20.9 L395,22.3 L400,23.6 L400,60 L0,60 Z" fill="#8a5a22" opacity="0.85"/></svg></div></div><div class="bob s"><div class="oil"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,20.0 L5,22.4 L10,23.8 L15,23.8 L20,22.4 L25,20.0 L30,17.6 L35,16.2 L40,16.2 L45,17.6 L50,20.0 L55,22.4 L60,23.8 L65,23.8 L70,22.4 L75,20.0 L80,17.6 L85,16.2 L90,16.2 L95,17.6 L100,20.0 L105,22.4 L110,23.8 L115,23.8 L120,22.4 L125,20.0 L130,17.6 L135,16.2 L140,16.2 L145,17.6 L150,20.0 L155,22.4 L160,23.8 L165,23.8 L170,22.4 L175,20.0 L180,17.6 L185,16.2 L190,16.2 L195,17.6 L200,20.0 L205,22.4 L210,23.8 L215,23.8 L220,22.4 L225,20.0 L230,17.6 L235,16.2 L240,16.2 L245,17.6 L250,20.0 L255,22.4 L260,23.8 L265,23.8 L270,22.4 L275,20.0 L280,17.6 L285,16.2 L290,16.2 L295,17.6 L300,20.0 L305,22.4 L310,23.8 L315,23.8 L320,22.4 L325,20.0 L330,17.6 L335,16.2 L340,16.2 L345,17.6 L350,20.0 L355,22.4 L360,23.8 L365,23.8 L370,22.4 L375,20.0 L380,17.6 L385,16.2 L390,16.2 L395,17.6 L400,20.0 L400,60 L0,60 Z" fill="#2a1d12" opacity="1"/></svg></div></div><i class="bub" style="left:12%;width:5px;height:5px;--bx:-14px;animation-delay:0.0s"></i><i class="bub" style="left:29%;width:7px;height:7px;--bx:-13px;animation-delay:-0.6s"></i><i class="bub" style="left:46%;width:9px;height:9px;--bx:-12px;animation-delay:-1.2s"></i><i class="bub" style="left:63%;width:5px;height:5px;--bx:-11px;animation-delay:-1.8s"></i><i class="bub" style="left:80%;width:7px;height:7px;--bx:-10px;animation-delay:-2.4s"></i><i class="drop" style="left:18%;--sx:-10px;animation-delay:0.0s"></i><i class="drop" style="left:42%;--sx:-10px;animation-delay:-0.7s"></i><i class="drop" style="left:66%;--sx:-10px;animation-delay:-1.4s"></i><span class="shine"></span></div>
+  <span class="vp spout l"><span class="vwin"><span class="vbob"><span class="voil b"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M5.1,0 L4.9,5 L5.1,10 L5.9,15 L7.0,20 L8.2,25 L9.4,30 L10.1,35 L10.3,40 L9.8,45 L8.8,50 L7.4,55 L5.9,60 L4.5,65 L3.5,70 L3.2,75 L3.6,80 L4.5,85 L5.9,90 L7.5,95 L8.9,100 L9.9,105 L10.3,110 L10.1,115 L9.3,120 L8.2,125 L6.9,130 L5.8,135 L5.1,140 L4.9,145 L5.2,150 L5.9,155 L6.7,160 L7.6,165 L8.2,170 L8.4,175 L8.2,180 L7.5,185 L6.7,190 L5.8,195 L5.1,200 L4.9,205 L5.1,210 L5.9,215 L7.0,220 L8.2,225 L9.4,230 L10.1,235 L10.3,240 L9.8,245 L8.8,250 L7.4,255 L5.9,260 L4.5,265 L3.5,270 L3.2,275 L3.6,280 L4.5,285 L5.9,290 L7.5,295 L8.9,300 L9.9,305 L10.3,310 L10.1,315 L9.3,320 L8.2,325 L6.9,330 L5.8,335 L5.1,340 L4.9,345 L5.2,350 L5.9,355 L6.7,360 L7.6,365 L8.2,370 L8.4,375 L8.2,380 L7.5,385 L6.7,390 L5.8,395 L5.1,400 L54.9,400 L53.5,395 L51.9,390 L50.5,385 L49.6,380 L49.2,375 L49.5,370 L50.5,365 L51.9,360 L53.4,355 L54.8,350 L55.8,345 L56.3,340 L56.1,335 L55.4,330 L54.2,325 L53.0,320 L51.9,315 L51.1,310 L50.9,305 L51.1,300 L51.8,295 L52.7,290 L53.5,285 L54.2,280 L54.4,275 L54.2,270 L53.6,265 L52.7,260 L51.9,255 L51.2,250 L50.9,245 L51.1,240 L51.8,235 L52.9,230 L54.2,225 L55.3,220 L56.1,215 L56.3,210 L55.9,205 L54.9,200 L53.5,195 L51.9,190 L50.5,185 L49.6,180 L49.2,175 L49.5,170 L50.5,165 L51.9,160 L53.4,155 L54.8,150 L55.8,145 L56.3,140 L56.1,135 L55.4,130 L54.2,125 L53.0,120 L51.9,115 L51.1,110 L50.9,105 L51.1,100 L51.8,95 L52.7,90 L53.5,85 L54.2,80 L54.4,75 L54.2,70 L53.6,65 L52.7,60 L51.9,55 L51.2,50 L50.9,45 L51.1,40 L51.8,35 L52.9,30 L54.2,25 L55.3,20 L56.1,15 L56.3,10 L55.9,5 L54.9,0 Z" fill="#8a5a22" opacity=".85"/></svg></span></span><span class="vbob s"><span class="voil"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M14.5,0 L13.5,5 L12.9,10 L13.2,15 L14.2,20 L15.7,25 L17.1,30 L17.8,35 L17.5,40 L16.3,45 L14.5,50 L12.7,55 L11.5,60 L11.2,65 L11.9,70 L13.3,75 L14.8,80 L15.8,85 L16.1,90 L15.5,95 L14.5,100 L13.5,105 L12.9,110 L13.2,115 L14.2,120 L15.7,125 L17.1,130 L17.8,135 L17.5,140 L16.3,145 L14.5,150 L12.7,155 L11.5,160 L11.2,165 L11.9,170 L13.3,175 L14.8,180 L15.8,185 L16.1,190 L15.5,195 L14.5,200 L13.5,205 L12.9,210 L13.2,215 L14.2,220 L15.7,225 L17.1,230 L17.8,235 L17.5,240 L16.3,245 L14.5,250 L12.7,255 L11.5,260 L11.2,265 L11.9,270 L13.3,275 L14.8,280 L15.8,285 L16.1,290 L15.5,295 L14.5,300 L13.5,305 L12.9,310 L13.2,315 L14.2,320 L15.7,325 L17.1,330 L17.8,335 L17.5,340 L16.3,345 L14.5,350 L12.7,355 L11.5,360 L11.2,365 L11.9,370 L13.3,375 L14.8,380 L15.8,385 L16.1,390 L15.5,395 L14.5,400 L45.5,400 L43.7,395 L42.5,390 L42.2,385 L42.9,380 L44.3,375 L45.8,370 L46.8,365 L47.1,360 L46.5,355 L45.5,350 L44.5,345 L43.9,340 L44.2,335 L45.2,330 L46.7,325 L48.1,320 L48.8,315 L48.5,310 L47.3,305 L45.5,300 L43.7,295 L42.5,290 L42.2,285 L42.9,280 L44.3,275 L45.8,270 L46.8,265 L47.1,260 L46.5,255 L45.5,250 L44.5,245 L43.9,240 L44.2,235 L45.2,230 L46.7,225 L48.1,220 L48.8,215 L48.5,210 L47.3,205 L45.5,200 L43.7,195 L42.5,190 L42.2,185 L42.9,180 L44.3,175 L45.8,170 L46.8,165 L47.1,160 L46.5,155 L45.5,150 L44.5,145 L43.9,140 L44.2,135 L45.2,130 L46.7,125 L48.1,120 L48.8,115 L48.5,110 L47.3,105 L45.5,100 L43.7,95 L42.5,90 L42.2,85 L42.9,80 L44.3,75 L45.8,70 L46.8,65 L47.1,60 L46.5,55 L45.5,50 L44.5,45 L43.9,40 L44.2,35 L45.2,30 L46.7,25 L48.1,20 L48.8,15 L48.5,10 L47.3,5 L45.5,0 Z" fill="#2a1d12"/></svg></span></span></span><span class="vcap bt"></span><i class="vdrop"></i><i class="vdrop" style="animation-delay:-.75s"></i></span>
+ </div>
+</a>
+<a class="pipecard" href="#/case" style="--p:#fde4d2;--pd:#ee8a4c;--pl:#fff4ec">
+ <div class="plate"><span class="num">04</span><span class="ptxt"><b>January 2026</b><small>Flows, price and storage through the price spike</small></span><svg class="gauge" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="19" r="13" fill="#fff" stroke="#ee8a4c" stroke-width="2.5"/><path d="M7 22a11 11 0 0 1 20 0" fill="none" stroke="#ddd" stroke-width="3"/><path d="M21 9.5a11 11 0 0 1 6 12.5" fill="none" stroke="#e0708f" stroke-width="3"/><g class="needle"><line x1="17" y1="19" x2="17" y2="9" stroke="#333" stroke-width="2" stroke-linecap="round"/></g><circle cx="17" cy="19" r="2.4" fill="#333"/></svg></div>
+ <div class="tube"><span class="fl l"></span><span class="fl r"></span><span class="col" style="left:28%"></span><span class="col" style="left:62%"></span>
+  <div class="win"><div class="bob"><div class="oil b"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,23.6 L5,24.5 L10,24.9 L15,24.9 L20,24.4 L25,23.5 L30,22.2 L35,20.7 L40,19.1 L45,17.7 L50,16.4 L55,15.5 L60,15.1 L65,15.1 L70,15.6 L75,16.5 L80,17.8 L85,19.3 L90,20.9 L95,22.3 L100,23.6 L105,24.5 L110,24.9 L115,24.9 L120,24.4 L125,23.5 L130,22.2 L135,20.7 L140,19.1 L145,17.7 L150,16.4 L155,15.5 L160,15.1 L165,15.1 L170,15.6 L175,16.5 L180,17.8 L185,19.3 L190,20.9 L195,22.3 L200,23.6 L205,24.5 L210,24.9 L215,24.9 L220,24.4 L225,23.5 L230,22.2 L235,20.7 L240,19.1 L245,17.7 L250,16.4 L255,15.5 L260,15.1 L265,15.1 L270,15.6 L275,16.5 L280,17.8 L285,19.3 L290,20.9 L295,22.3 L300,23.6 L305,24.5 L310,24.9 L315,24.9 L320,24.4 L325,23.5 L330,22.2 L335,20.7 L340,19.1 L345,17.7 L350,16.4 L355,15.5 L360,15.1 L365,15.1 L370,15.6 L375,16.5 L380,17.8 L385,19.3 L390,20.9 L395,22.3 L400,23.6 L400,60 L0,60 Z" fill="#8a5a22" opacity="0.85"/></svg></div></div><div class="bob s"><div class="oil"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,20.0 L5,22.4 L10,23.8 L15,23.8 L20,22.4 L25,20.0 L30,17.6 L35,16.2 L40,16.2 L45,17.6 L50,20.0 L55,22.4 L60,23.8 L65,23.8 L70,22.4 L75,20.0 L80,17.6 L85,16.2 L90,16.2 L95,17.6 L100,20.0 L105,22.4 L110,23.8 L115,23.8 L120,22.4 L125,20.0 L130,17.6 L135,16.2 L140,16.2 L145,17.6 L150,20.0 L155,22.4 L160,23.8 L165,23.8 L170,22.4 L175,20.0 L180,17.6 L185,16.2 L190,16.2 L195,17.6 L200,20.0 L205,22.4 L210,23.8 L215,23.8 L220,22.4 L225,20.0 L230,17.6 L235,16.2 L240,16.2 L245,17.6 L250,20.0 L255,22.4 L260,23.8 L265,23.8 L270,22.4 L275,20.0 L280,17.6 L285,16.2 L290,16.2 L295,17.6 L300,20.0 L305,22.4 L310,23.8 L315,23.8 L320,22.4 L325,20.0 L330,17.6 L335,16.2 L340,16.2 L345,17.6 L350,20.0 L355,22.4 L360,23.8 L365,23.8 L370,22.4 L375,20.0 L380,17.6 L385,16.2 L390,16.2 L395,17.6 L400,20.0 L400,60 L0,60 Z" fill="#2a1d12" opacity="1"/></svg></div></div><i class="bub" style="left:12%;width:5px;height:5px;--bx:14px;animation-delay:0.0s"></i><i class="bub" style="left:29%;width:7px;height:7px;--bx:15px;animation-delay:-0.6s"></i><i class="bub" style="left:46%;width:9px;height:9px;--bx:16px;animation-delay:-1.2s"></i><i class="bub" style="left:63%;width:5px;height:5px;--bx:17px;animation-delay:-1.8s"></i><i class="bub" style="left:80%;width:7px;height:7px;--bx:18px;animation-delay:-2.4s"></i><i class="drop" style="left:18%;--sx:10px;animation-delay:0.0s"></i><i class="drop" style="left:42%;--sx:10px;animation-delay:-0.7s"></i><i class="drop" style="left:66%;--sx:10px;animation-delay:-1.4s"></i><span class="shine"></span></div>
+  <span class="vp spout r"><span class="vwin"><span class="vbob"><span class="voil b"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M5.1,0 L4.9,5 L5.1,10 L5.9,15 L7.0,20 L8.2,25 L9.4,30 L10.1,35 L10.3,40 L9.8,45 L8.8,50 L7.4,55 L5.9,60 L4.5,65 L3.5,70 L3.2,75 L3.6,80 L4.5,85 L5.9,90 L7.5,95 L8.9,100 L9.9,105 L10.3,110 L10.1,115 L9.3,120 L8.2,125 L6.9,130 L5.8,135 L5.1,140 L4.9,145 L5.2,150 L5.9,155 L6.7,160 L7.6,165 L8.2,170 L8.4,175 L8.2,180 L7.5,185 L6.7,190 L5.8,195 L5.1,200 L4.9,205 L5.1,210 L5.9,215 L7.0,220 L8.2,225 L9.4,230 L10.1,235 L10.3,240 L9.8,245 L8.8,250 L7.4,255 L5.9,260 L4.5,265 L3.5,270 L3.2,275 L3.6,280 L4.5,285 L5.9,290 L7.5,295 L8.9,300 L9.9,305 L10.3,310 L10.1,315 L9.3,320 L8.2,325 L6.9,330 L5.8,335 L5.1,340 L4.9,345 L5.2,350 L5.9,355 L6.7,360 L7.6,365 L8.2,370 L8.4,375 L8.2,380 L7.5,385 L6.7,390 L5.8,395 L5.1,400 L54.9,400 L53.5,395 L51.9,390 L50.5,385 L49.6,380 L49.2,375 L49.5,370 L50.5,365 L51.9,360 L53.4,355 L54.8,350 L55.8,345 L56.3,340 L56.1,335 L55.4,330 L54.2,325 L53.0,320 L51.9,315 L51.1,310 L50.9,305 L51.1,300 L51.8,295 L52.7,290 L53.5,285 L54.2,280 L54.4,275 L54.2,270 L53.6,265 L52.7,260 L51.9,255 L51.2,250 L50.9,245 L51.1,240 L51.8,235 L52.9,230 L54.2,225 L55.3,220 L56.1,215 L56.3,210 L55.9,205 L54.9,200 L53.5,195 L51.9,190 L50.5,185 L49.6,180 L49.2,175 L49.5,170 L50.5,165 L51.9,160 L53.4,155 L54.8,150 L55.8,145 L56.3,140 L56.1,135 L55.4,130 L54.2,125 L53.0,120 L51.9,115 L51.1,110 L50.9,105 L51.1,100 L51.8,95 L52.7,90 L53.5,85 L54.2,80 L54.4,75 L54.2,70 L53.6,65 L52.7,60 L51.9,55 L51.2,50 L50.9,45 L51.1,40 L51.8,35 L52.9,30 L54.2,25 L55.3,20 L56.1,15 L56.3,10 L55.9,5 L54.9,0 Z" fill="#8a5a22" opacity=".85"/></svg></span></span><span class="vbob s"><span class="voil"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M14.5,0 L13.5,5 L12.9,10 L13.2,15 L14.2,20 L15.7,25 L17.1,30 L17.8,35 L17.5,40 L16.3,45 L14.5,50 L12.7,55 L11.5,60 L11.2,65 L11.9,70 L13.3,75 L14.8,80 L15.8,85 L16.1,90 L15.5,95 L14.5,100 L13.5,105 L12.9,110 L13.2,115 L14.2,120 L15.7,125 L17.1,130 L17.8,135 L17.5,140 L16.3,145 L14.5,150 L12.7,155 L11.5,160 L11.2,165 L11.9,170 L13.3,175 L14.8,180 L15.8,185 L16.1,190 L15.5,195 L14.5,200 L13.5,205 L12.9,210 L13.2,215 L14.2,220 L15.7,225 L17.1,230 L17.8,235 L17.5,240 L16.3,245 L14.5,250 L12.7,255 L11.5,260 L11.2,265 L11.9,270 L13.3,275 L14.8,280 L15.8,285 L16.1,290 L15.5,295 L14.5,300 L13.5,305 L12.9,310 L13.2,315 L14.2,320 L15.7,325 L17.1,330 L17.8,335 L17.5,340 L16.3,345 L14.5,350 L12.7,355 L11.5,360 L11.2,365 L11.9,370 L13.3,375 L14.8,380 L15.8,385 L16.1,390 L15.5,395 L14.5,400 L45.5,400 L43.7,395 L42.5,390 L42.2,385 L42.9,380 L44.3,375 L45.8,370 L46.8,365 L47.1,360 L46.5,355 L45.5,350 L44.5,345 L43.9,340 L44.2,335 L45.2,330 L46.7,325 L48.1,320 L48.8,315 L48.5,310 L47.3,305 L45.5,300 L43.7,295 L42.5,290 L42.2,285 L42.9,280 L44.3,275 L45.8,270 L46.8,265 L47.1,260 L46.5,255 L45.5,250 L44.5,245 L43.9,240 L44.2,235 L45.2,230 L46.7,225 L48.1,220 L48.8,215 L48.5,210 L47.3,205 L45.5,200 L43.7,195 L42.5,190 L42.2,185 L42.9,180 L44.3,175 L45.8,170 L46.8,165 L47.1,160 L46.5,155 L45.5,150 L44.5,145 L43.9,140 L44.2,135 L45.2,130 L46.7,125 L48.1,120 L48.8,115 L48.5,110 L47.3,105 L45.5,100 L43.7,95 L42.5,90 L42.2,85 L42.9,80 L44.3,75 L45.8,70 L46.8,65 L47.1,60 L46.5,55 L45.5,50 L44.5,45 L43.9,40 L44.2,35 L45.2,30 L46.7,25 L48.1,20 L48.8,15 L48.5,10 L47.3,5 L45.5,0 Z" fill="#2a1d12"/></svg></span></span></span><span class="vcap bt"></span><i class="vdrop"></i><i class="vdrop" style="animation-delay:-.75s"></i></span>
+ </div>
+</a>
+<a class="pipecard" href="#/ops" style="--p:#fbf0c6;--pd:#d4b02e;--pl:#fffbe8">
+ <div class="plate"><span class="num">05</span><span class="ptxt"><b>Operations checks</b><small>Capacity changes and data-quality checks</small></span><svg class="gauge" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="19" r="13" fill="#fff" stroke="#d4b02e" stroke-width="2.5"/><path d="M7 22a11 11 0 0 1 20 0" fill="none" stroke="#ddd" stroke-width="3"/><path d="M21 9.5a11 11 0 0 1 6 12.5" fill="none" stroke="#e0708f" stroke-width="3"/><g class="needle"><line x1="17" y1="19" x2="17" y2="9" stroke="#333" stroke-width="2" stroke-linecap="round"/></g><circle cx="17" cy="19" r="2.4" fill="#333"/></svg></div>
+ <div class="tube"><span class="fl l"></span><span class="fl r"></span><span class="col" style="left:28%"></span><span class="col" style="left:62%"></span>
+  <div class="win"><div class="bob"><div class="oil b"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,23.6 L5,24.5 L10,24.9 L15,24.9 L20,24.4 L25,23.5 L30,22.2 L35,20.7 L40,19.1 L45,17.7 L50,16.4 L55,15.5 L60,15.1 L65,15.1 L70,15.6 L75,16.5 L80,17.8 L85,19.3 L90,20.9 L95,22.3 L100,23.6 L105,24.5 L110,24.9 L115,24.9 L120,24.4 L125,23.5 L130,22.2 L135,20.7 L140,19.1 L145,17.7 L150,16.4 L155,15.5 L160,15.1 L165,15.1 L170,15.6 L175,16.5 L180,17.8 L185,19.3 L190,20.9 L195,22.3 L200,23.6 L205,24.5 L210,24.9 L215,24.9 L220,24.4 L225,23.5 L230,22.2 L235,20.7 L240,19.1 L245,17.7 L250,16.4 L255,15.5 L260,15.1 L265,15.1 L270,15.6 L275,16.5 L280,17.8 L285,19.3 L290,20.9 L295,22.3 L300,23.6 L305,24.5 L310,24.9 L315,24.9 L320,24.4 L325,23.5 L330,22.2 L335,20.7 L340,19.1 L345,17.7 L350,16.4 L355,15.5 L360,15.1 L365,15.1 L370,15.6 L375,16.5 L380,17.8 L385,19.3 L390,20.9 L395,22.3 L400,23.6 L400,60 L0,60 Z" fill="#8a5a22" opacity="0.85"/></svg></div></div><div class="bob s"><div class="oil"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,20.0 L5,22.4 L10,23.8 L15,23.8 L20,22.4 L25,20.0 L30,17.6 L35,16.2 L40,16.2 L45,17.6 L50,20.0 L55,22.4 L60,23.8 L65,23.8 L70,22.4 L75,20.0 L80,17.6 L85,16.2 L90,16.2 L95,17.6 L100,20.0 L105,22.4 L110,23.8 L115,23.8 L120,22.4 L125,20.0 L130,17.6 L135,16.2 L140,16.2 L145,17.6 L150,20.0 L155,22.4 L160,23.8 L165,23.8 L170,22.4 L175,20.0 L180,17.6 L185,16.2 L190,16.2 L195,17.6 L200,20.0 L205,22.4 L210,23.8 L215,23.8 L220,22.4 L225,20.0 L230,17.6 L235,16.2 L240,16.2 L245,17.6 L250,20.0 L255,22.4 L260,23.8 L265,23.8 L270,22.4 L275,20.0 L280,17.6 L285,16.2 L290,16.2 L295,17.6 L300,20.0 L305,22.4 L310,23.8 L315,23.8 L320,22.4 L325,20.0 L330,17.6 L335,16.2 L340,16.2 L345,17.6 L350,20.0 L355,22.4 L360,23.8 L365,23.8 L370,22.4 L375,20.0 L380,17.6 L385,16.2 L390,16.2 L395,17.6 L400,20.0 L400,60 L0,60 Z" fill="#2a1d12" opacity="1"/></svg></div></div><i class="bub" style="left:12%;width:5px;height:5px;--bx:-14px;animation-delay:0.0s"></i><i class="bub" style="left:29%;width:7px;height:7px;--bx:-13px;animation-delay:-0.6s"></i><i class="bub" style="left:46%;width:9px;height:9px;--bx:-12px;animation-delay:-1.2s"></i><i class="bub" style="left:63%;width:5px;height:5px;--bx:-11px;animation-delay:-1.8s"></i><i class="bub" style="left:80%;width:7px;height:7px;--bx:-10px;animation-delay:-2.4s"></i><i class="drop" style="left:18%;--sx:-10px;animation-delay:0.0s"></i><i class="drop" style="left:42%;--sx:-10px;animation-delay:-0.7s"></i><i class="drop" style="left:66%;--sx:-10px;animation-delay:-1.4s"></i><span class="shine"></span></div>
+  <span class="vp spout l"><span class="vwin"><span class="vbob"><span class="voil b"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M5.1,0 L4.9,5 L5.1,10 L5.9,15 L7.0,20 L8.2,25 L9.4,30 L10.1,35 L10.3,40 L9.8,45 L8.8,50 L7.4,55 L5.9,60 L4.5,65 L3.5,70 L3.2,75 L3.6,80 L4.5,85 L5.9,90 L7.5,95 L8.9,100 L9.9,105 L10.3,110 L10.1,115 L9.3,120 L8.2,125 L6.9,130 L5.8,135 L5.1,140 L4.9,145 L5.2,150 L5.9,155 L6.7,160 L7.6,165 L8.2,170 L8.4,175 L8.2,180 L7.5,185 L6.7,190 L5.8,195 L5.1,200 L4.9,205 L5.1,210 L5.9,215 L7.0,220 L8.2,225 L9.4,230 L10.1,235 L10.3,240 L9.8,245 L8.8,250 L7.4,255 L5.9,260 L4.5,265 L3.5,270 L3.2,275 L3.6,280 L4.5,285 L5.9,290 L7.5,295 L8.9,300 L9.9,305 L10.3,310 L10.1,315 L9.3,320 L8.2,325 L6.9,330 L5.8,335 L5.1,340 L4.9,345 L5.2,350 L5.9,355 L6.7,360 L7.6,365 L8.2,370 L8.4,375 L8.2,380 L7.5,385 L6.7,390 L5.8,395 L5.1,400 L54.9,400 L53.5,395 L51.9,390 L50.5,385 L49.6,380 L49.2,375 L49.5,370 L50.5,365 L51.9,360 L53.4,355 L54.8,350 L55.8,345 L56.3,340 L56.1,335 L55.4,330 L54.2,325 L53.0,320 L51.9,315 L51.1,310 L50.9,305 L51.1,300 L51.8,295 L52.7,290 L53.5,285 L54.2,280 L54.4,275 L54.2,270 L53.6,265 L52.7,260 L51.9,255 L51.2,250 L50.9,245 L51.1,240 L51.8,235 L52.9,230 L54.2,225 L55.3,220 L56.1,215 L56.3,210 L55.9,205 L54.9,200 L53.5,195 L51.9,190 L50.5,185 L49.6,180 L49.2,175 L49.5,170 L50.5,165 L51.9,160 L53.4,155 L54.8,150 L55.8,145 L56.3,140 L56.1,135 L55.4,130 L54.2,125 L53.0,120 L51.9,115 L51.1,110 L50.9,105 L51.1,100 L51.8,95 L52.7,90 L53.5,85 L54.2,80 L54.4,75 L54.2,70 L53.6,65 L52.7,60 L51.9,55 L51.2,50 L50.9,45 L51.1,40 L51.8,35 L52.9,30 L54.2,25 L55.3,20 L56.1,15 L56.3,10 L55.9,5 L54.9,0 Z" fill="#8a5a22" opacity=".85"/></svg></span></span><span class="vbob s"><span class="voil"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M14.5,0 L13.5,5 L12.9,10 L13.2,15 L14.2,20 L15.7,25 L17.1,30 L17.8,35 L17.5,40 L16.3,45 L14.5,50 L12.7,55 L11.5,60 L11.2,65 L11.9,70 L13.3,75 L14.8,80 L15.8,85 L16.1,90 L15.5,95 L14.5,100 L13.5,105 L12.9,110 L13.2,115 L14.2,120 L15.7,125 L17.1,130 L17.8,135 L17.5,140 L16.3,145 L14.5,150 L12.7,155 L11.5,160 L11.2,165 L11.9,170 L13.3,175 L14.8,180 L15.8,185 L16.1,190 L15.5,195 L14.5,200 L13.5,205 L12.9,210 L13.2,215 L14.2,220 L15.7,225 L17.1,230 L17.8,235 L17.5,240 L16.3,245 L14.5,250 L12.7,255 L11.5,260 L11.2,265 L11.9,270 L13.3,275 L14.8,280 L15.8,285 L16.1,290 L15.5,295 L14.5,300 L13.5,305 L12.9,310 L13.2,315 L14.2,320 L15.7,325 L17.1,330 L17.8,335 L17.5,340 L16.3,345 L14.5,350 L12.7,355 L11.5,360 L11.2,365 L11.9,370 L13.3,375 L14.8,380 L15.8,385 L16.1,390 L15.5,395 L14.5,400 L45.5,400 L43.7,395 L42.5,390 L42.2,385 L42.9,380 L44.3,375 L45.8,370 L46.8,365 L47.1,360 L46.5,355 L45.5,350 L44.5,345 L43.9,340 L44.2,335 L45.2,330 L46.7,325 L48.1,320 L48.8,315 L48.5,310 L47.3,305 L45.5,300 L43.7,295 L42.5,290 L42.2,285 L42.9,280 L44.3,275 L45.8,270 L46.8,265 L47.1,260 L46.5,255 L45.5,250 L44.5,245 L43.9,240 L44.2,235 L45.2,230 L46.7,225 L48.1,220 L48.8,215 L48.5,210 L47.3,205 L45.5,200 L43.7,195 L42.5,190 L42.2,185 L42.9,180 L44.3,175 L45.8,170 L46.8,165 L47.1,160 L46.5,155 L45.5,150 L44.5,145 L43.9,140 L44.2,135 L45.2,130 L46.7,125 L48.1,120 L48.8,115 L48.5,110 L47.3,105 L45.5,100 L43.7,95 L42.5,90 L42.2,85 L42.9,80 L44.3,75 L45.8,70 L46.8,65 L47.1,60 L46.5,55 L45.5,50 L44.5,45 L43.9,40 L44.2,35 L45.2,30 L46.7,25 L48.1,20 L48.8,15 L48.5,10 L47.3,5 L45.5,0 Z" fill="#2a1d12"/></svg></span></span></span><span class="vcap bt"></span><i class="vdrop"></i><i class="vdrop" style="animation-delay:-.75s"></i></span>
+ </div>
+</a>
+<a class="pipecard" href="#/method" style="--p:#fbdde5;--pd:#e0708f;--pl:#fff1f5">
+ <div class="plate"><span class="num">06</span><span class="ptxt"><b>Method and limits</b><small>What the data can and cannot tell you</small></span><svg class="gauge" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="19" r="13" fill="#fff" stroke="#e0708f" stroke-width="2.5"/><path d="M7 22a11 11 0 0 1 20 0" fill="none" stroke="#ddd" stroke-width="3"/><path d="M21 9.5a11 11 0 0 1 6 12.5" fill="none" stroke="#e0708f" stroke-width="3"/><g class="needle"><line x1="17" y1="19" x2="17" y2="9" stroke="#333" stroke-width="2" stroke-linecap="round"/></g><circle cx="17" cy="19" r="2.4" fill="#333"/></svg></div>
+ <div class="tube"><span class="fl l"></span><span class="fl r"></span><span class="col" style="left:28%"></span><span class="col" style="left:62%"></span>
+  <div class="win"><div class="bob"><div class="oil b"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,23.6 L5,24.5 L10,24.9 L15,24.9 L20,24.4 L25,23.5 L30,22.2 L35,20.7 L40,19.1 L45,17.7 L50,16.4 L55,15.5 L60,15.1 L65,15.1 L70,15.6 L75,16.5 L80,17.8 L85,19.3 L90,20.9 L95,22.3 L100,23.6 L105,24.5 L110,24.9 L115,24.9 L120,24.4 L125,23.5 L130,22.2 L135,20.7 L140,19.1 L145,17.7 L150,16.4 L155,15.5 L160,15.1 L165,15.1 L170,15.6 L175,16.5 L180,17.8 L185,19.3 L190,20.9 L195,22.3 L200,23.6 L205,24.5 L210,24.9 L215,24.9 L220,24.4 L225,23.5 L230,22.2 L235,20.7 L240,19.1 L245,17.7 L250,16.4 L255,15.5 L260,15.1 L265,15.1 L270,15.6 L275,16.5 L280,17.8 L285,19.3 L290,20.9 L295,22.3 L300,23.6 L305,24.5 L310,24.9 L315,24.9 L320,24.4 L325,23.5 L330,22.2 L335,20.7 L340,19.1 L345,17.7 L350,16.4 L355,15.5 L360,15.1 L365,15.1 L370,15.6 L375,16.5 L380,17.8 L385,19.3 L390,20.9 L395,22.3 L400,23.6 L400,60 L0,60 Z" fill="#8a5a22" opacity="0.85"/></svg></div></div><div class="bob s"><div class="oil"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,20.0 L5,22.4 L10,23.8 L15,23.8 L20,22.4 L25,20.0 L30,17.6 L35,16.2 L40,16.2 L45,17.6 L50,20.0 L55,22.4 L60,23.8 L65,23.8 L70,22.4 L75,20.0 L80,17.6 L85,16.2 L90,16.2 L95,17.6 L100,20.0 L105,22.4 L110,23.8 L115,23.8 L120,22.4 L125,20.0 L130,17.6 L135,16.2 L140,16.2 L145,17.6 L150,20.0 L155,22.4 L160,23.8 L165,23.8 L170,22.4 L175,20.0 L180,17.6 L185,16.2 L190,16.2 L195,17.6 L200,20.0 L205,22.4 L210,23.8 L215,23.8 L220,22.4 L225,20.0 L230,17.6 L235,16.2 L240,16.2 L245,17.6 L250,20.0 L255,22.4 L260,23.8 L265,23.8 L270,22.4 L275,20.0 L280,17.6 L285,16.2 L290,16.2 L295,17.6 L300,20.0 L305,22.4 L310,23.8 L315,23.8 L320,22.4 L325,20.0 L330,17.6 L335,16.2 L340,16.2 L345,17.6 L350,20.0 L355,22.4 L360,23.8 L365,23.8 L370,22.4 L375,20.0 L380,17.6 L385,16.2 L390,16.2 L395,17.6 L400,20.0 L400,60 L0,60 Z" fill="#2a1d12" opacity="1"/></svg></div></div><i class="bub" style="left:12%;width:5px;height:5px;--bx:14px;animation-delay:0.0s"></i><i class="bub" style="left:29%;width:7px;height:7px;--bx:15px;animation-delay:-0.6s"></i><i class="bub" style="left:46%;width:9px;height:9px;--bx:16px;animation-delay:-1.2s"></i><i class="bub" style="left:63%;width:5px;height:5px;--bx:17px;animation-delay:-1.8s"></i><i class="bub" style="left:80%;width:7px;height:7px;--bx:18px;animation-delay:-2.4s"></i><i class="drop" style="left:18%;--sx:10px;animation-delay:0.0s"></i><i class="drop" style="left:42%;--sx:10px;animation-delay:-0.7s"></i><i class="drop" style="left:66%;--sx:10px;animation-delay:-1.4s"></i><span class="shine"></span></div>
+  <span class="vp spout r"><span class="vwin"><span class="vbob"><span class="voil b"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M5.1,0 L4.9,5 L5.1,10 L5.9,15 L7.0,20 L8.2,25 L9.4,30 L10.1,35 L10.3,40 L9.8,45 L8.8,50 L7.4,55 L5.9,60 L4.5,65 L3.5,70 L3.2,75 L3.6,80 L4.5,85 L5.9,90 L7.5,95 L8.9,100 L9.9,105 L10.3,110 L10.1,115 L9.3,120 L8.2,125 L6.9,130 L5.8,135 L5.1,140 L4.9,145 L5.2,150 L5.9,155 L6.7,160 L7.6,165 L8.2,170 L8.4,175 L8.2,180 L7.5,185 L6.7,190 L5.8,195 L5.1,200 L4.9,205 L5.1,210 L5.9,215 L7.0,220 L8.2,225 L9.4,230 L10.1,235 L10.3,240 L9.8,245 L8.8,250 L7.4,255 L5.9,260 L4.5,265 L3.5,270 L3.2,275 L3.6,280 L4.5,285 L5.9,290 L7.5,295 L8.9,300 L9.9,305 L10.3,310 L10.1,315 L9.3,320 L8.2,325 L6.9,330 L5.8,335 L5.1,340 L4.9,345 L5.2,350 L5.9,355 L6.7,360 L7.6,365 L8.2,370 L8.4,375 L8.2,380 L7.5,385 L6.7,390 L5.8,395 L5.1,400 L54.9,400 L53.5,395 L51.9,390 L50.5,385 L49.6,380 L49.2,375 L49.5,370 L50.5,365 L51.9,360 L53.4,355 L54.8,350 L55.8,345 L56.3,340 L56.1,335 L55.4,330 L54.2,325 L53.0,320 L51.9,315 L51.1,310 L50.9,305 L51.1,300 L51.8,295 L52.7,290 L53.5,285 L54.2,280 L54.4,275 L54.2,270 L53.6,265 L52.7,260 L51.9,255 L51.2,250 L50.9,245 L51.1,240 L51.8,235 L52.9,230 L54.2,225 L55.3,220 L56.1,215 L56.3,210 L55.9,205 L54.9,200 L53.5,195 L51.9,190 L50.5,185 L49.6,180 L49.2,175 L49.5,170 L50.5,165 L51.9,160 L53.4,155 L54.8,150 L55.8,145 L56.3,140 L56.1,135 L55.4,130 L54.2,125 L53.0,120 L51.9,115 L51.1,110 L50.9,105 L51.1,100 L51.8,95 L52.7,90 L53.5,85 L54.2,80 L54.4,75 L54.2,70 L53.6,65 L52.7,60 L51.9,55 L51.2,50 L50.9,45 L51.1,40 L51.8,35 L52.9,30 L54.2,25 L55.3,20 L56.1,15 L56.3,10 L55.9,5 L54.9,0 Z" fill="#8a5a22" opacity=".85"/></svg></span></span><span class="vbob s"><span class="voil"><svg viewBox="0 0 60 400" preserveAspectRatio="none"><path d="M14.5,0 L13.5,5 L12.9,10 L13.2,15 L14.2,20 L15.7,25 L17.1,30 L17.8,35 L17.5,40 L16.3,45 L14.5,50 L12.7,55 L11.5,60 L11.2,65 L11.9,70 L13.3,75 L14.8,80 L15.8,85 L16.1,90 L15.5,95 L14.5,100 L13.5,105 L12.9,110 L13.2,115 L14.2,120 L15.7,125 L17.1,130 L17.8,135 L17.5,140 L16.3,145 L14.5,150 L12.7,155 L11.5,160 L11.2,165 L11.9,170 L13.3,175 L14.8,180 L15.8,185 L16.1,190 L15.5,195 L14.5,200 L13.5,205 L12.9,210 L13.2,215 L14.2,220 L15.7,225 L17.1,230 L17.8,235 L17.5,240 L16.3,245 L14.5,250 L12.7,255 L11.5,260 L11.2,265 L11.9,270 L13.3,275 L14.8,280 L15.8,285 L16.1,290 L15.5,295 L14.5,300 L13.5,305 L12.9,310 L13.2,315 L14.2,320 L15.7,325 L17.1,330 L17.8,335 L17.5,340 L16.3,345 L14.5,350 L12.7,355 L11.5,360 L11.2,365 L11.9,370 L13.3,375 L14.8,380 L15.8,385 L16.1,390 L15.5,395 L14.5,400 L45.5,400 L43.7,395 L42.5,390 L42.2,385 L42.9,380 L44.3,375 L45.8,370 L46.8,365 L47.1,360 L46.5,355 L45.5,350 L44.5,345 L43.9,340 L44.2,335 L45.2,330 L46.7,325 L48.1,320 L48.8,315 L48.5,310 L47.3,305 L45.5,300 L43.7,295 L42.5,290 L42.2,285 L42.9,280 L44.3,275 L45.8,270 L46.8,265 L47.1,260 L46.5,255 L45.5,250 L44.5,245 L43.9,240 L44.2,235 L45.2,230 L46.7,225 L48.1,220 L48.8,215 L48.5,210 L47.3,205 L45.5,200 L43.7,195 L42.5,190 L42.2,185 L42.9,180 L44.3,175 L45.8,170 L46.8,165 L47.1,160 L46.5,155 L45.5,150 L44.5,145 L43.9,140 L44.2,135 L45.2,130 L46.7,125 L48.1,120 L48.8,115 L48.5,110 L47.3,105 L45.5,100 L43.7,95 L42.5,90 L42.2,85 L42.9,80 L44.3,75 L45.8,70 L46.8,65 L47.1,60 L46.5,55 L45.5,50 L44.5,45 L43.9,40 L44.2,35 L45.2,30 L46.7,25 L48.1,20 L48.8,15 L48.5,10 L47.3,5 L45.5,0 Z" fill="#2a1d12"/></svg></span></span></span><span class="vcap bt"></span><i class="vdrop"></i><i class="vdrop" style="animation-delay:-.75s"></i></span>
+ </div>
+</a>
+    </div>
+    <div class="landread">
+  <section>
+    <h2>The read</h2>
+    <div class="panel read" id="read"></div>
+  </section>
+    </div>
+  </div>
+
+<div class="view" id="view-flows" data-page="flows" hidden>
+  <section id="flows">
+    <h2 class="sec">Pipeline flows</h2>
+    <h2>Key points, last 30 days</h2>
+    <p class="sub" style="margin-bottom:10px">Pick a key point to update the charts below.</p>
+    <div class="cards" id="cards"></div>
+    <div class="jump"><button type="button" data-go="wgwhy">Why did West Gate fall? ↓</button><button type="button" data-go="eghot">Why is East Gate so full? ↓</button></div>
+  </section>
+
+  <section>
+    <h2 id="selname">Key point</h2>
+    <div class="tabs" id="tabs" role="group" aria-label="Key point"></div>
+
+    <div class="panel">
+      <h2>Utilization over time</h2>
+      <p class="sub" style="margin-bottom:4px">Gas carried ÷ stated capacity, 7-day average. 98% or more counts as full.</p>
+      <div class="chart" id="chA"></div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Versus normal: throughput, last 12 months</h2>
+      <p class="sub" style="margin-bottom:4px">Billion cubic feet a day (Bcf/d), 7-day average, against the range for the same dates over the past five years.</p>
+      <div class="legend" id="legB"></div>
+      <div class="chart" id="chB"></div>
+      <p class="note">Normal is the five-year average, so it includes growth: part of a year above the line is just a bigger system. Utilization is the fairer comparison because capacity grows too.</p>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2 id="cTitle">Same months, year by year</h2>
+      <p class="sub" style="margin-bottom:4px" id="cSub"></p>
+      <div class="chart" id="chC"></div>
+      <div class="tblwrap"><details><summary>Show as table</summary><table id="tbl"></table></details></div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Monthly utilization</h2>
+      <p class="sub" style="margin-bottom:8px">Monthly averages. Darker blue means fuller. The winter band is seasonal demand.</p>
+      <div class="heat" id="heat"></div>
+    </div>
+  </section>
+
+  <section id="why">
+    <h2 class="sec">Behind the numbers</h2>
+    <div class="panel" id="wgwhy">
+      <h2>Why West Gate fell</h2>
+      <p class="sub" id="wSub"></p>
+      <div class="ev" id="evWG"></div>
+      <div class="facts" id="fW"></div>
+      <p class="small" style="margin-top:16px">West Gate flow and Canadian gas entering the US West, monthly, Bcf/d.</p>
+      <div class="legend" id="legW"></div>
+      <div class="chart" id="chW"></div>
+      <div class="hyp"><h3>Likely causes, not proven here</h3><ul id="hW"></ul></div>
+    </div>
+    <div class="panel" id="eghot" style="margin-top:14px">
+      <h2>Why East Gate runs fuller than West Gate and James River</h2>
+      <p class="sub">They are parts of one system. Gas enters at James River and leaves through East Gate, West Gate or to users inside Alberta.</p>
+      <div class="chart net" id="chN"></div>
+      <p class="small">Growth from 2017 to 2025, full-year averages. Labels underneath show how full each point ran in 2017 and 2025.</p>
+      <div class="legend" id="legG"></div>
+      <div class="chart" id="chG"></div>
+      <div class="facts" id="fG" style="margin-top:12px"></div>
+      <div class="hyp"><h3>General industry context, not from this data</h3><p id="iG" style="margin:0;font-size:14px;max-width:78ch"></p></div>
+    </div>
+  </section>
+
+</div>
+<div class="view" id="view-market" data-page="market" hidden>
+  <section id="market">
+    <h2 class="sec">Storage and price</h2>
+    <p class="sub">US gas in storage and the Henry Hub spot price, from the U.S. Energy Information Administration (EIA).</p>
+    <div class="cards" id="mcards"></div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Storage versus normal</h2>
+      <p class="sub" style="margin-bottom:4px">Gas in underground storage, billion cubic feet (Bcf), last 53 weeks, against the range for the same dates over the past five years.</p>
+      <div class="legend" id="legS"></div>
+      <div class="chart" id="chS"></div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Henry Hub spot: trend and volatility</h2>
+      <p class="sub" style="margin-bottom:4px" id="pSub"></p>
+      <div class="legend" id="legP"></div>
+      <div class="chart" id="chP"></div>
+      <p class="small">Relative strength index (14-day). Above 70 often means stretched, below 30 washed out.</p>
+      <div class="chart" id="chR"></div>
+      <p class="small">Realized volatility, 20-day, annualized.</p>
+      <div class="chart" id="chV"></div>
+      <p class="note">These indicators describe past prices; they don't predict the next move. Spot is the next-day physical price, not the futures contract traders watch. The 200-day average drops in November because the January 2026 spike left its window, so the 50-day versus 200-day comparison is distorted for now.</p>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Does the storage report move the price?</h2>
+      <p class="sub" style="margin-bottom:4px" id="qSub"></p>
+      <div class="chart" id="chQ"></div>
+      <div class="tblwrap"><table id="qtbl" style="margin-top:12px"></table></div>
+      <p class="note" id="qNote"></p>
+    </div>
+  </section>
+</div>
+<div class="view" id="view-link" data-page="link" hidden>
+  <section id="link">
+    <h2 class="sec">Flows against price</h2>
+    <p class="sub">Alberta gas sells for much less than US gas. This page measures that gap and tests which part of the pipeline moves it.</p>
+    <div class="units">
+      <div><b>Alberta price</b>Canadian dollars per gigajoule (C$/GJ), from the Government of Alberta's monthly gas reference price.</div>
+      <div><b>Henry Hub</b>US dollars per million British thermal units (US$/MMBtu). The main North American benchmark, in Louisiana.</div>
+      <div><b>Converting</b>C$/GJ ÷ USD/CAD ÷ 0.9478 = US$/MMBtu, using the Bank of Canada's monthly average exchange rate.</div>
+      <div><b>Pipeline volumes</b>CER reports thousand cubic metres a day. Shown here as billion cubic feet a day (Bcf/d); 1 m³ = 35.3147 ft³.</div>
+    </div>
+    <div class="cards" id="lcards"></div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Alberta price against Henry Hub</h2>
+      <p class="sub" style="margin-bottom:4px" id="sL1"></p>
+      <div class="legend" id="legL1"></div>
+      <div class="chart" id="chL1"></div>
+      <p class="small">How far below Henry Hub Alberta sold. 0% would mean the same price.</p>
+      <div class="chart" id="chL2"></div>
+      <div class="tblwrap"><details><summary>Show yearly table</summary><table id="tL0"></table></details></div>
+      <p class="note" id="nL1"></p>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Which part of the pipeline moves the discount?</h2>
+      <p class="sub" style="margin-bottom:4px">One dot per month. If a full exit traps gas in Alberta, the discount should be bigger when East Gate is full, so the dots would slope up to the right.</p>
+      <div class="legend" id="legL3"></div>
+      <p class="small" style="margin-top:2px">Up: Alberta's discount to Henry Hub. Across: how full East Gate ran that month.</p>
+      <div class="chart" id="chL3"></div>
+      <div class="tblwrap"><table id="tL3" style="margin-top:12px"></table></div>
+      <p class="small" style="margin-top:6px">Correlation with the size of the discount. 0 means no link; 1 means they always move together.</p>
+      <div class="facts" id="nL3" style="margin-top:12px"></div>
+    </div>
+  </section>
+</div>
+<div class="view" id="view-case" data-page="case" hidden>
+  <section id="case">
+    <h2 class="sec">Case study: January 2026</h2>
+    <p class="sub">The one time in the data when price, storage and the pipeline were all under stress together, on one timeline.</p>
+    <div class="cards" id="kcards" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"></div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Henry Hub spot price</h2>
+      <p class="sub" style="margin-bottom:4px">US$/MMBtu, 5 January to 20 February 2026. Spot doesn't trade on weekends, so Friday's price is carried over.</p>
+      <div class="chart" id="chK1"></div>
+      <p class="small">NGTL utilization at the three key points. 100% is stated capacity.</p>
+      <div class="legend" id="legK2"></div>
+      <div class="chart" id="chK2"></div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Storage response, week by week</h2>
+      <p class="sub" style="margin-bottom:4px">Weekly change in US gas storage (Bcf), against the five-year average for the same week. Draws are negative.</p>
+      <div class="legend" id="legK3"></div>
+      <div class="chart" id="chK3"></div>
+      <p class="small">Regional difference from the five-year norm, Bcf. Negative means a bigger withdrawal than normal.</p>
+      <div class="tblwrap"><table id="tK3"></table></div>
+      <p class="note" id="nK3"></p>
+    </div>
+  </section>
+</div>
+<div class="view" id="view-ops" data-page="ops" hidden>
+  <section id="ops">
+    <h2 class="sec">Operations checks</h2>
+    <p class="sub">What a flow analyst checks before trusting the data: how capacity is set, whether the record is complete, and whether the numbers match other sources.</p>
+
+    <div class="panel">
+      <h2 id="opsT">Capacity changes</h2>
+      <p class="sub" style="margin-bottom:8px">Every change of 1% or more in reported capacity since 2019, newest first, for the selected key point.</p>
+      <div class="tblwrap"><table id="tOps"></table></div>
+      <p class="note" id="nOps"></p>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Data-quality checks</h2>
+      <p class="sub" style="margin-bottom:8px">Run on the three key points, 1 January 2019 onward.</p>
+      <div class="tblwrap"><table id="tQC"></table></div>
+    </div>
+  </section>
+</div>
+<div class="view" id="view-method" data-page="method" hidden>
+  <section class="panel meth" id="method">
+    <h2>Method and limits</h2>
+    <h3>What the numbers are</h3>
+    <ul>
+      <li><b>Who owns it.</b> NGTL (NOVA Gas Transmission Ltd.) is owned and operated by TC Energy. The Canada Energy Regulator (CER) regulates it and publishes the flow data used here.</li>
+      <li><b>Throughput and capacity</b> come straight from the CER file (thousand m³ a day), converted to billion cubic feet a day at 1 m³ = 35.3147 ft³. Check: West Gate 2025 averages 2.69 Bcf/d and Upstream of James River 2024 averages 11.76 Bcf/d, both matching CER's published figures.</li>
+      <li><b>Utilization</b> = throughput ÷ capacity. <b>Headroom</b> = capacity − throughput. <b>Constrained day</b> = utilization of 98% or more (my threshold, not CER's).</li>
+      <li><b>Status</b> on each card uses the 30-day average: at limit at 98% or more, tight from 90%, otherwise room to spare. Also my thresholds.</li>
+      <li><b>Normal</b> is the average of the same calendar window in the prior five years.</li>
+      <li><b>Storage and price</b> come from EIA's natural gas bulk file: weekly Lower 48 working gas in storage (released Thursdays, 10:30 a.m. Eastern) and Henry Hub daily spot price.</li>
+      <li><b>Storage surprise</b> = the week's net change minus the average change for the same week in the prior five years. Positive means more injection or less withdrawal than normal, which leans bearish.</li>
+      <li><b>Report-day reaction</b> = change in Henry Hub spot from the prior trading day to the Thursday of release. The test covers weekly reports from February 2015, leaving out holiday weeks when the report moves off Thursday.</li>
+      <li><b>Alberta price</b> is the Government of Alberta's monthly natural gas reference price, in C$/GJ. It is built from the NGX Alberta market price minus a transport deduction, so it sits a little below the AECO trading price. Converted to US$/MMBtu with the Bank of Canada's monthly average USD/CAD rate and 1 GJ = 0.9478 MMBtu. <b>Discount</b> = 1 − Alberta price ÷ Henry Hub monthly average.</li>
+      <li><b>Check against AECO.</b> The Alberta Energy Regulator puts the AECO-C to Henry Hub gap at US$0.89 (2021), $2.38 (2022), $0.52 (2023) and $1.29 (2024). This page gets $1.30, $2.54, $0.61 and $1.29. Ours is equal or wider every year, as expected for a price measured after the transport deduction.</li>
+      <li><b>West Gate evidence</b> uses EIA monthly data: US imports at Eastport, Idaho and Sumas, Washington; gas delivered to power plants in California, Washington, Oregon, Idaho and Nevada; and Pacific region storage. January to September 2026 is compared with the same months of 2025.</li>
+      <li><b>Technicals</b>: simple moving averages (20, 50, 200 days), Bollinger bands (20 days, 2 standard deviations), Wilder RSI (14), 20-day realized volatility of daily log returns.</li>
+    </ul>
+    <h3>Limits you should know</h3>
+    <ul>
+      <li><b>Not live.</b> CER collects this quarterly, so the latest data point is months old. A trading desk sees current-day flows; this is the history layer for context and back-testing.</li>
+      <li><b>Capacity is not a hard ceiling.</b> At East Gate, throughput regularly exceeds reported capacity (utilization above 100%), so capacity here is an operating figure that moves with conditions and maintenance.</li>
+      <li><b>The three points are not a mass balance.</b> Gas also leaves the system at in-province delivery points, so exits do not add up to what is collected.</li>
+      <li><b>Causes are inferred, not proven.</b> The West Gate section lines up the evidence, but weather, hydro, daily hub prices and Alberta's own gas use are not in this build.</li>
+      <li><b>A link is not a cause.</b> East Gate use and the Alberta discount move together, mostly from year to year. Strong production can fill the pipe and push the price down at the same time.</li>
+      <li><b>Monthly Alberta price.</b> The reference price is a monthly average, so it can't show how fast the discount reacts day to day.</li>
+      <li><b>No analyst consensus.</b> Traders react to a storage number against the survey average, which is not in free data. The five-year-average surprise here is a stand-in, so the storage test is weaker than what a desk can do.</li>
+      <li><b>Spot is not futures.</b> The 10:30 a.m. reaction happens mostly in the futures contract. EIA's front-month futures series in this file ends in April 2024, so it is not used.</li>
+      <li><b>Several slices were tested</b> (all reports, two periods, two seasons; three key points against the discount). With that many looks, one result under p = 0.05 is weak evidence.</li>
+      <li><b>Descriptive only.</b> Nothing here forecasts price or spreads.</li>
+    </ul>
+    <h3>What would change these findings</h3>
+    <ul>
+      <li><b>Weather (heating degree days) and western hydro.</b> The obvious missing pieces for both January 2026 and the West Gate drop. Adding them means building and re-testing a model, not just adding a chart.</li>
+      <li><b>The other CER pipelines (Alliance, Westcoast, Foothills, TC Canadian Mainline).</b> NGTL is one of several export routes. If gas re-routed, West Gate's drop could be offset elsewhere, and "East Gate is the tight spot" might not hold across the whole system.</li>
+      <li><b>Daily AECO price and the futures curve.</b> These would show whether the East Gate link holds day to day, not only from year to year.</li>
+      <li><b>Analyst consensus and intraday futures.</b> These are what the real storage-report test needs.</li>
+    </ul>
+    <p style="margin-top:6px">Each of these adds data and requires re-running the models, so any headline here is a current best read, not a settled one.</p>
+    <h3>What changed in this version</h3>
+    <ul><li>The price link now uses Alberta's own gas price instead of the US import price at Eastport. With it, the earlier West Gate result (a link that held from 2011 to 2018 and flipped after 2019) no longer shows up, and East Gate stands out as the key point that moves the discount.</li></ul>
+  </section>
+</div>
+
+  <div class="pager" id="pager"></div>
+    <footer>NGTL is owned and operated by TC Energy. Sources: Canada Energy Regulator, Pipeline Throughput and Capacity Data (NGTL system); U.S. Energy Information Administration, natural gas bulk data (storage, Henry Hub spot, imports from Canada, state consumption); Government of Alberta, Alberta natural gas reference price; Bank of Canada, USD/CAD daily exchange rates. Contains information licensed under the Open Government Licence – Canada and the Open Government Licence – Alberta. Analysis and charts by Ferzan Khan.</footer>
+</div>
+
+<div class="tip" id="tip"></div>
+
+<div class="flood" aria-hidden="true"><div class="lvl"><div class="surf b"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,26.4 L5,24.8 L10,22.4 L15,19.7 L20,17.1 L25,14.9 L30,13.4 L35,13.0 L40,13.6 L45,15.2 L50,17.6 L55,20.3 L60,22.9 L65,25.1 L70,26.6 L75,27.0 L80,26.4 L85,24.8 L90,22.4 L95,19.7 L100,17.1 L105,14.9 L110,13.4 L115,13.0 L120,13.6 L125,15.2 L130,17.6 L135,20.3 L140,22.9 L145,25.1 L150,26.6 L155,27.0 L160,26.4 L165,24.8 L170,22.4 L175,19.7 L180,17.1 L185,14.9 L190,13.4 L195,13.0 L200,13.6 L205,15.2 L210,17.6 L215,20.3 L220,22.9 L225,25.1 L230,26.6 L235,27.0 L240,26.4 L245,24.8 L250,22.4 L255,19.7 L260,17.1 L265,14.9 L270,13.4 L275,13.0 L280,13.6 L285,15.2 L290,17.6 L295,20.3 L300,22.9 L305,25.1 L310,26.6 L315,27.0 L320,26.4 L325,24.8 L330,22.4 L335,19.7 L340,17.1 L345,14.9 L350,13.4 L355,13.0 L360,13.6 L365,15.2 L370,17.6 L375,20.3 L380,22.9 L385,25.1 L390,26.6 L395,27.0 L400,26.4 L400,60 L0,60 Z" fill="rgba(38,26,14,.2)"/></svg></div><div class="surf"><svg viewBox="0 0 400 60" preserveAspectRatio="none"><path d="M0,21.8 L5,23.2 L10,24.4 L15,25.3 L20,25.9 L25,26.0 L30,25.7 L35,25.1 L40,24.1 L45,22.8 L50,21.3 L55,19.8 L60,18.2 L65,16.8 L70,15.6 L75,14.7 L80,14.1 L85,14.0 L90,14.3 L95,14.9 L100,15.9 L105,17.2 L110,18.7 L115,20.2 L120,21.8 L125,23.2 L130,24.4 L135,25.3 L140,25.9 L145,26.0 L150,25.7 L155,25.1 L160,24.1 L165,22.8 L170,21.3 L175,19.8 L180,18.2 L185,16.8 L190,15.6 L195,14.7 L200,14.1 L205,14.0 L210,14.3 L215,14.9 L220,15.9 L225,17.2 L230,18.7 L235,20.2 L240,21.8 L245,23.2 L250,24.4 L255,25.3 L260,25.9 L265,26.0 L270,25.7 L275,25.1 L280,24.1 L285,22.8 L290,21.3 L295,19.8 L300,18.2 L305,16.8 L310,15.6 L315,14.7 L320,14.1 L325,14.0 L330,14.3 L335,14.9 L340,15.9 L345,17.2 L350,18.7 L355,20.2 L360,21.8 L365,23.2 L370,24.4 L375,25.3 L380,25.9 L385,26.0 L390,25.7 L395,25.1 L400,24.1 L400,60 L0,60 Z" fill="rgba(34,23,12,.27)"/></svg></div><div class="fill"></div><div class="blobs"></div></div></div>
+<div class="floor" id="floor" aria-hidden="true">
+  <svg class="pj" viewBox="0 0 84 54"><g fill="#8e9bb0" stroke="#5f6b7e" stroke-width="1.4"><path d="M10 52 L24 52 L46 14 L50 14 L34 52Z" fill="#a9b6c9"/><g class="beam"><rect x="6" y="8" width="62" height="8" rx="3" fill="#e0707a" stroke="#b44a54"/><path d="M6 8 Q-2 14 6 22 L12 16Z" fill="#b44a54" stroke="#b44a54"/><rect x="60" y="4" width="14" height="14" rx="3" fill="#8e9bb0"/></g><circle cx="46" cy="14" r="4" fill="#fff"/><rect x="72" y="22" width="3" height="30" fill="#5f6b7e"/></g></svg>
+  <div class="wk" id="wk"><div class="quip" id="quip"></div>
+    <svg viewBox="0 0 34 50" width="34" height="50"><g class="flip" id="wflip"><g class="body"><g class="legL"><rect x="14" y="31" width="5" height="15" rx="2" fill="#3b4a66"/><rect x="12" y="44" width="9" height="4" rx="2" fill="#2b2b2b"/></g><g class="legR"><rect x="14" y="31" width="5" height="15" rx="2" fill="#4a5c7d"/><rect x="12" y="44" width="9" height="4" rx="2" fill="#2b2b2b"/></g><rect x="9" y="17" width="16" height="17" rx="5" fill="#f08a3c"/><rect x="9" y="26" width="16" height="3" fill="#ffe27a"/><g class="armF"><rect x="15" y="19" width="4.5" height="13" rx="2.2" fill="#e57c2e"/></g><circle cx="17" cy="11" r="6.5" fill="#f2c9a0"/><path d="M9.5 10 Q17 0 24.5 10Z" fill="#ffd23f" stroke="#e0b020" stroke-width=".8"/><rect x="8" y="9" width="18" height="2.6" rx="1.3" fill="#ffd23f" stroke="#e0b020" stroke-width=".8"/><circle cx="19.5" cy="12" r=".9" fill="#2b2b2b"/></g></g></svg>
+  </div>
+</div>
+
+<script>
+(function(){
+const KPS=['East Gate','West Gate','Upstream of James River'];
+const COL={'East Gate':'var(--eg)','West Gate':'var(--wg)','Upstream of James River':'var(--jr)'};
+const SHORT={'East Gate':'East Gate','West Gate':'West Gate','Upstream of James River':'Upstream of James River'};
+let D=null, MK=null, EX=null, AB=null, sel='West Gate';
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const pct=(x,d=1)=>(x*100).toFixed(d)+'%';
+const f2=x=>x.toFixed(2);
+const mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fdate(s){const [y,m,d]=s.split('-');return `${+d} ${mon[+m-1]} ${y}`}
+function el(tag,attrs,html){const e=document.createElement(tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(html!=null)e.innerHTML=html;return e}
+const NS='http://www.w3.org/2000/svg';
+function s(tag,attrs){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);return e}
+
+Promise.all(['data','market','extra','alberta'].map(f=>fetch('data/'+f+'.json').then(r=>r.json()))).then(([d,m,e,a])=>{D=d;MK=m;EX=e;AB=a;init()}).catch(()=>{$('asof').textContent='Could not load data.json'});
+
+function util(kp){const t=D.kp[kp].t,c=D.kp[kp].c;return t.map((v,i)=>v/c[i])}
+function roll(a,n){const o=[];let sum=0;for(let i=0;i<a.length;i++){sum+=a[i];if(i>=n)sum-=a[i-n];o.push(sum/Math.min(i+1,n))}return o}
+
+function init(){
+  $('asof').textContent=`TC Energy's NGTL system · data through ${fdate(D.asof)} · CER reports quarterly, so this is history, not a live feed`;
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>$(b.dataset.go).scrollIntoView({behavior:still?'auto':'smooth',block:'start'}));
+  renderRead(); renderCards(); renderTabs(); renderAll(); window.NGTL={render:()=>{renderCards();renderAll()}};document.dispatchEvent(new Event('ngtl-ready'));
+  let w=innerWidth;addEventListener('resize',()=>{if(Math.abs(innerWidth-w)>2){w=innerWidth;renderAll()}});
+}
+function countUp(root){
+  if(still)return;
+  root.querySelectorAll('.big').forEach(e=>{
+    const s0=e.textContent,mt=s0.match(/\d[\d,]*\.?\d*/);if(!mt)return;
+    const raw=mt[0],v=parseFloat(raw.replace(/,/g,'')),dec=(raw.split('.')[1]||'').length,com=raw.includes(','),pre=s0.slice(0,mt.index),post=s0.slice(mt.index+raw.length),t0=performance.now();
+    (function f(t){const k=Math.min(1,(t-t0)/900),x=v*(1-Math.pow(1-k,3));let str=x.toFixed(dec);if(com)str=(+str).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});e.textContent=k<1?pre+str+post:s0;if(k<1)requestAnimationFrame(f)})(t0);
+  });
+}
+function status(u){return u>=.98?['●','At limit']:u>=.90?['▲','Tight']:['○','Room to spare']}
+
+function renderRead(){
+  const A=D.annual, C=D.cards, lm=+D.asof.slice(5,7), yr=D.asof.slice(0,4), py=String(+yr-1);
+  const win='Jan–'+mon[lm-1];
+  const wg=A['West Gate'], chg=(wg[yr].t/wg[py].t-1);
+  const eg=C['East Gate'], jr=C['Upstream of James River'];
+  const W={};AB.wg.rows.forEach(r=>W[r.k]=r);
+  const last=AB.annual[AB.annual.length-1], Bk=AB.buckets, abw='Jan–'+mon[+AB.asof.slice(5,7)-1], aj=AB.m.dates.indexOf('2026-01-01');
+  const SC=MK.storcard,TC=MK.techcard,EV=MK.event,LT=MK.latest,dA=SC.level-SC.avg5;
+  const CS=EX.case,QQ=EX.ops.qc;
+  let seas=0,tot=0;KPS.forEach(k=>EX.ops.cap_events[k].forEach(e=>{tot++;if(e.d.slice(8)==='01'&&(e.d.slice(5,7)==='04'||e.d.slice(5,7)==='11'))seas++}));
+  let h='<div class="grp">Pipeline flows</div>';
+  h+=`<p><b>West Gate is carrying much less gas.</b> In ${win} ${yr} it ran ${pct(wg[yr].u)} full, down from ${pct(wg[py].u)} a year earlier. Capacity didn't change. The gas it carried fell ${pct(Math.abs(chg))}, from ${f2(wg[py].t)} to ${f2(wg[yr].t)} Bcf/d.</p>`;
+  h+=`<p><b>Why: the US West bought less.</b> US imports at Eastport, where West Gate gas crosses the border, fell by the same amount (${f2(W.eastport.a-W.eastport.b)} Bcf/d). B.C. gas into Washington fell too, western power plants burned less gas, and West Coast storage was fuller. <a href="#/flows/wgwhy">See the evidence</a></p>`;
+  h+=`<p><b>East Gate is the tight spot.</b> Over the last 90 days it ran ${pct(eg.u90)} full, ${sg((eg.u90-eg.u90_norm)*100,1)} points above normal. Its capacity has grown far more slowly than the gas it carries. <a href="#/flows/eghot">Why it runs fuller</a></p>`;
+  h+=`<p><b>Gas coming in looks normal.</b> Upstream of James River ran ${pct(jr.u90)} full over the last 90 days, against a norm of ${pct(jr.u90_norm)}.</p>`;
+  h+=`<div class="grp">Alberta price</div>`;
+  h+=`<p><b>Alberta gas sells at a deep discount.</b> Converted to US dollars, Alberta's price averaged ${usd(last.ab_usd)}/MMBtu for ${abw} ${last.y}, ${pct(-last.pct,0)} below Henry Hub (${usd(last.hh)}).</p>`;
+  h+=`<p><b>The discount is biggest when East Gate is full.</b> In months East Gate ran at or above capacity, Alberta gas averaged ${pct(-Bk.full.pct,0)} below Henry Hub. When it ran under 90% full, the gap was ${pct(-Bk.loose.pct,0)}. West Gate and James River show no such link. <a href="#/link">Details</a></p>`;
+  h+=`<p><b>The January spike never reached Alberta.</b> Henry Hub hit ${usd(CS.peak.price)} on 23 January 2026, but Alberta's January price averaged just ${usd(AB.m.ab_usd[aj])}, lower than in December.</p>`;
+  h+=`<div class="grp">Storage and price</div>`;
+  const drawTxt=(LT.chg<0&&LT.norm<0)?`The latest week's draw (${bcf(-LT.chg)} Bcf) was ${LT.chg>LT.norm?'smaller':'bigger'} than normal (${bcf(-LT.norm)} Bcf), which leans ${LT.chg>LT.norm?'bearish':'bullish'}.`:`The latest weekly change was ${sg(LT.chg)} Bcf against a ${sg(LT.norm)} Bcf norm.`;
+  h+=`<p><b>US storage is slightly ${dA>=0?'above':'below'} normal.</b> ${bcf(SC.level)} Bcf in the week ending ${fdate(MK.asofS)}, ${Math.abs(dA/SC.avg5*100).toFixed(1)}% ${dA>=0?'above':'below'} the five-year average. ${drawTxt}</p>`;
+  h+=`<p><b>Price signals are neutral.</b> Henry Hub spot is ${usd(TC.p)}, a little above its 50-day (${usd(TC.sma50)}) and 200-day (${usd(TC.sma200)}) averages, with RSI at ${TC.rsi.toFixed(0)}.</p>`;
+  h+=`<p><b>The weekly storage report didn't predict the daily price move.</b> Across ${EV.n} reports since 2015 the price moved the expected way ${(EV.stats.all.hit*100).toFixed(0)}% of the time, a coin flip. That's a limit of free data, not a verdict on the market.</p>`;
+  h+=`<div class="grp">Operations</div>`;
+  h+=`<p><b>Capacity changes are scheduled, not outages.</b> ${seas} of ${tot} changes since 2019 fall on 1 April or 1 November. East Gate runs above its stated capacity on ${(QQ['East Gate'].over100*100).toFixed(0)}% of days, so treat its utilization as a guide. Otherwise the data is complete and matches CER's and EIA's own figures.</p>`;
+  $('read').innerHTML=h;
+}
+
+function renderCards(){
+  const box=$('cards');box.innerHTML='';
+  KPS.forEach(kp=>{
+    const c=D.cards[kp], st=status(c.u30);
+    const b=el('button',{class:'card','aria-pressed':kp===sel,style:'--c:'+COL[kp]});
+    const dev=(c.u90-c.u90_norm)*100;
+    b.innerHTML=`<h3><span>${kp}</span><span class="status">${st[0]} ${st[1]}</span></h3>
+      <div class="big">${pct(c.u30)}</div><div class="lbl">utilization, 30-day average</div>
+      <div class="kv"><span>Throughput</span><span>${f2(c.t30)} Bcf/d</span>
+      <span>Headroom</span><span>${f2(c.head30)} Bcf/d</span>
+      <span>Constrained days, last 90 / 365</span><span>${c.d90} / ${c.d365}</span>
+      <span>Last 90 days vs 5-yr norm</span><span>${dev>=0?'+':''}${dev.toFixed(1)} pts</span></div>`;
+    b.onclick=()=>{sel=kp;renderCards();renderTabs();renderAll()};
+    box.appendChild(b);
+  });
+  countUp(box);
+}
+function renderTabs(){
+  const t=$('tabs');t.innerHTML='';
+  KPS.forEach(kp=>{
+    const b=el('button',{class:'tab','aria-pressed':kp===sel,style:'--c:'+COL[kp]},`<span class="dot"></span>${kp}`);
+    b.onclick=()=>{sel=kp;renderCards();renderTabs();renderAll()};
+    t.appendChild(b);
+  });
+  $('selname').textContent=sel;
+}
+
+/* tooltip */
+const tip=$('tip');
+function showTip(html,ev,host){
+  tip.innerHTML=html;tip.style.opacity=1;
+  const r=host.getBoundingClientRect(), pr=tip.offsetParent?tip.offsetParent.getBoundingClientRect():{left:0,top:0};
+  let x=ev.clientX-pr.left+14, y=ev.clientY-pr.top-10;
+  const maxX=innerWidth-tip.offsetWidth-8-pr.left; if(x>maxX)x=ev.clientX-pr.left-tip.offsetWidth-14;
+  tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px';
+}
+function hideTip(){tip.style.opacity=0}
+
+/* generic line chart */
+function lineChart(host,o){
+  host.innerHTML='';
+  const W=host.clientWidth||600,H=o.h?Math.min(o.h,Math.max(180,W*.3)):Math.min(330,Math.max(220,W*.42));
+  const m={l:46,r:12,t:10,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b,n=o.x.length;
+  const svg=s('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.label});
+  let lo=Infinity,hi=-Infinity;
+  const all=o.series.map(a=>a.v).concat(o.band?[o.band.lo,o.band.hi]:[]);
+  all.forEach(a=>a.forEach(v=>{if(v==null||isNaN(v))return;lo=Math.min(lo,v);hi=Math.max(hi,v)}));
+  const refs=o.refs||(o.ref!=null?[{v:o.ref,label:o.refLabel}]:[]);refs.forEach(r=>{lo=Math.min(lo,r.v);hi=Math.max(hi,r.v)});
+  const step=o.step,y0=Math.floor(lo/step)*step,y1=Math.ceil(hi/step)*step;
+  const X=i=>m.l+iw*i/(n-1),Y=v=>m.t+ih*(1-(v-y0)/(y1-y0));
+  const g=s('g',{class:'axis'});
+  for(let v=y0;v<=y1+1e-9;v+=step){
+    g.appendChild(s('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:'var(--grid)'}));
+    const t=s('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end'});t.textContent=o.yfmt(v);g.appendChild(t);
+  }
+  o.ticks.forEach(([i,lab])=>{const t=s('text',{x:X(i),y:H-6,'text-anchor':'middle'});t.textContent=lab;g.appendChild(t)});
+  svg.appendChild(g);
+  if(o.band){
+    let d='';for(let i=0;i<n;i++)d+=(i?'L':'M')+X(i)+','+Y(o.band.hi[i]);
+    for(let i=n-1;i>=0;i--)d+='L'+X(i)+','+Y(o.band.lo[i]);
+    svg.appendChild(s('path',{d:d+'Z',fill:'var(--band)'}));
+  }
+  refs.forEach(r=>{
+    svg.appendChild(s('line',{x1:m.l,x2:W-m.r,y1:Y(r.v),y2:Y(r.v),stroke:'var(--ink2)','stroke-dasharray':'4 4','stroke-width':1}));
+    const t=s('text',{x:W-m.r-2,y:Y(r.v)-5,'text-anchor':'end',fill:'var(--ink2)','font-size':11.5});t.textContent=r.label;svg.appendChild(t);
+  });
+  o.series.forEach(a=>{
+    let d='';a.v.forEach((v,i)=>{if(v==null||isNaN(v))return;d+=(d?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)});
+    svg.appendChild(s('path',{d,fill:'none',stroke:a.color,'stroke-width':a.w||2,'stroke-dasharray':a.dash||'none','stroke-linejoin':'round',class:a.dash?'':'ln'}));
+  });
+  const cross=s('line',{y1:m.t,y2:m.t+ih,stroke:'var(--ink2)','stroke-width':1,opacity:0});svg.appendChild(cross);
+  const dots=o.series.map(a=>{const c=s('circle',{r:4,fill:a.color,stroke:'var(--surface)','stroke-width':2,opacity:0});svg.appendChild(c);return c});
+  const hit=s('rect',{x:m.l,y:m.t,width:iw,height:ih,fill:'transparent'});svg.appendChild(hit);
+  hit.addEventListener('pointermove',ev=>{
+    const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width;
+    const i=Math.max(0,Math.min(n-1,Math.round((px-m.l)/iw*(n-1))));
+    cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',1);
+    o.series.forEach((a,k)=>{const v=a.v[i];if(v==null||isNaN(v)){dots[k].setAttribute('opacity',0);return}dots[k].setAttribute('cx',X(i));dots[k].setAttribute('cy',Y(v));dots[k].setAttribute('opacity',1)});
+    showTip(o.tip(i),ev,host);
+  });
+  hit.addEventListener('pointerleave',()=>{cross.setAttribute('opacity',0);dots.forEach(d=>d.setAttribute('opacity',0));hideTip()});
+  host.appendChild(svg);
+  drawIn(svg);
+}
+function drawIn(svg){
+  if(still)return;
+  svg.querySelectorAll('path.ln').forEach(p=>{try{const L=p.getTotalLength();if(!(L>0))return;p.style.transition='none';p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='';requestAnimationFrame(()=>requestAnimationFrame(()=>{p.style.strokeDashoffset=0}))}catch(e){}});
+}
+
+function renderA(){
+  const u=roll(util(sel),7),x=D.dates,n=x.length,ticks=[];
+  for(let i=0;i<n;i++)if(x[i].slice(5)==='01-01')ticks.push([i,x[i].slice(0,4)]);
+  lineChart($('chA'),{x,series:[{v:u,color:COL[sel],w:2}],ref:.98,refLabel:'98% constrained',step:.1,yfmt:v=>Math.round(v*100)+'%',ticks,
+    label:'Utilization of '+sel+' over time',
+    tip:i=>`<b>${fdate(x[i])}</b><br>${sel}: ${pct(u[i])}`});
+}
+function renderB(){
+  const S=D.season[sel],x=S.dates,n=x.length,ticks=[];
+  for(let i=0;i<n;i++){const [y,m,d]=x[i].split('-');if(d==='01'&&(+m%2===1))ticks.push([i,mon[+m-1]+(m==='01'?' '+y.slice(2):'')])}
+  $('legB').innerHTML=`<span style="--c:${COL[sel]}"><i></i>Last 12 months</span><span style="--c:var(--ink2)"><i class="dash"></i>5-year average</span><span><i class="band"></i>Range of prior 5 years</span>`;
+  lineChart($('chB'),{x,series:[{v:S.mean,color:'var(--ink2)',w:1.5,dash:'5 4'},{v:S.cur,color:COL[sel],w:2.25}],band:{lo:S.min,hi:S.max},step:sel==='Upstream of James River'?2:sel==='East Gate'?.5:.25,yfmt:v=>v.toFixed(sel==='Upstream of James River'?0:1),ticks,
+    label:'Throughput of '+sel+' versus five-year range',
+    tip:i=>`<b>${fdate(x[i])}</b><br>Last 12 months: ${f2(S.cur[i])} Bcf/d<br>5-yr average: ${f2(S.mean[i])}<br>5-yr range: ${f2(S.min[i])} to ${f2(S.max[i])}`});
+}
+function renderC(){
+  const A=D.annual[sel],yrs=Object.keys(A),lm=+D.asof.slice(5,7),win='Jan–'+mon[lm-1];
+  $('cTitle').textContent='Same months, year by year';
+  $('cSub').textContent=`Average utilization for ${win} of each year, so the latest year is compared like for like. Labels show days at or above 98%.`;
+  const host=$('chC');host.innerHTML='';
+  const W=host.clientWidth||600,H=Math.min(300,Math.max(210,W*.38)),m={l:46,r:12,t:22,b:26},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const mx=Math.max(1.1,Math.ceil(Math.max(...yrs.map(y=>A[y].u))*10)/10),svg=s('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Utilization by year for '+sel});
+  const Y=v=>m.t+ih*(1-v/mx),bw=iw/yrs.length;
+  for(let v=0;v<=mx+1e-9;v+=.2){svg.appendChild(s('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:'var(--grid)'}));const t=s('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end',fill:'var(--ink2)','font-size':11.5});t.textContent=Math.round(v*100)+'%';svg.appendChild(t)}
+  svg.appendChild(s('line',{x1:m.l,x2:W-m.r,y1:Y(.98),y2:Y(.98),stroke:'var(--ink2)','stroke-dasharray':'4 4'}));if(W>520){const rl=s('text',{x:W-m.r-2,y:Y(.98)+14,'text-anchor':'end',fill:'var(--ink2)','font-size':11.5});rl.textContent='98% constrained';svg.appendChild(rl)}
+  yrs.forEach((y,i)=>{
+    const v=A[y],x=m.l+bw*i+bw*.18,w=bw*.64,last=i===yrs.length-1,top=Y(v.u),h=Y(0)-top;
+    const r=Math.min(4,w/2);
+    const b=s('path',{d:`M${x},${Y(0)}V${top+r}Q${x},${top} ${x+r},${top}H${x+w-r}Q${x+w},${top} ${x+w},${top+r}V${Y(0)}Z`,fill:COL[sel],opacity:last?1:.45});
+    b.addEventListener('pointermove',ev=>showTip(`<b>${win} ${y}</b><br>Utilization: ${pct(v.u)}<br>Throughput: ${f2(v.t)} Bcf/d<br>Capacity: ${f2(v.c)} Bcf/d<br>Days ≥ 98%: ${v.d98}`,ev,host));
+    b.addEventListener('pointerleave',hideTip);svg.appendChild(b);
+    const t=s('text',{x:x+w/2,y:top-6,'text-anchor':'middle',fill:'var(--ink)','font-size':11.5,'font-weight':last?700:400});t.textContent=v.d98+'d';svg.appendChild(t);
+    const l=s('text',{x:x+w/2,y:H-7,'text-anchor':'middle',fill:last?'var(--ink)':'var(--ink2)','font-size':11.5,'font-weight':last?700:400});l.textContent=y;svg.appendChild(l);
+  });
+  host.appendChild(svg);
+  let tb=`<thead><tr><th>${win}</th><th>Utilization</th><th>Throughput (Bcf/d)</th><th>Capacity (Bcf/d)</th><th>Days ≥ 98%</th></tr></thead><tbody>`;
+  yrs.forEach((y,i)=>{const v=A[y];tb+=`<tr class="${i===yrs.length-1?'cur':''}"><td>${y}</td><td>${pct(v.u)}</td><td>${f2(v.t)}</td><td>${f2(v.c)}</td><td>${v.d98}</td></tr>`});
+  $('tbl').innerHTML=tb+'</tbody>';
+}
+function renderHeat(){
+  const M=D.monthly[sel],yrs=[...new Set(Object.keys(M).map(k=>k.slice(0,4)))];
+  const box=$('heat');box.innerHTML='';box.style.gridTemplateColumns='46px repeat(12,minmax(0,1fr))';
+  const small=box.clientWidth<520;box.style.fontSize=small?'10.5px':'';box.appendChild(el('div',{class:'h'},''));mon.forEach(m=>box.appendChild(el('div',{class:'h'},small?m[0]:m)));
+  const cs=getComputedStyle(document.documentElement),c0=hex(cs.getPropertyValue('--seq0').trim()),c1=hex(cs.getPropertyValue('--seq1').trim());
+  const lo=.5,hi=1.05;
+  yrs.forEach(y=>{
+    box.appendChild(el('div',{class:'h',style:'text-align:left'},y));
+    for(let m=1;m<=12;m++){
+      const k=y+'-'+String(m).padStart(2,'0'),v=M[k];
+      if(v==null){box.appendChild(el('div',{style:'background:none'},''));continue}
+      const t=Math.max(0,Math.min(1,(v-lo)/(hi-lo))),c=c0.map((a,i)=>Math.round(a+(c1[i]-a)*t));
+      const lum=(.2126*c[0]+.7152*c[1]+.0722*c[2])/255;
+      const d=el('div',{style:`background:rgb(${c});color:${lum>.55?'#111':'#fff'}`},small?String(Math.round(v*100)):pct(v,0));
+      d.addEventListener('pointermove',ev=>showTip(`<b>${mon[m-1]} ${y}</b><br>${sel}: ${pct(v)}`,ev,box));d.addEventListener('pointerleave',hideTip);
+      box.appendChild(d);
+    }
+  });
+}
+
+/* ---------- behind the numbers ---------- */
+function renderWhy(){
+  const W=AB.wg,R={};W.rows.forEach(r=>R[r.k]=r);
+  $('wSub').textContent=`January to September ${W.y1} against the same months of ${W.y0}. Pipeline data from CER; US imports, power use and storage from EIA.`;
+  const T=[
+   ['wg_t','West Gate flow','var(--wg)','The drop'],
+   ['eastport','US imports at Eastport, Idaho','var(--wg)','Same drop at border'],
+   ['sumas','US imports at Sumas, Wash. (B.C. gas)','var(--vio)','B.C. gas fell too'],
+   ['pow_w','Gas burned for power, five western states','var(--accent)','Less demand'],
+   ['pac','Gas in storage, US Pacific region','var(--accent)','Storage fuller'],
+   ['wg_c','West Gate capacity','var(--jr)','No outage'],
+   ['jr_t','Gas entering at James River','var(--jr)','Supply steady'],
+   ['eg_u','East Gate utilization','var(--eg)','No room to go east']
+  ];
+  const box=$('evWG');box.classList.remove('in');box.innerHTML='';
+  T.forEach(([k,name,c,tag])=>{
+    const r=R[k],isU=r.unit==='%',ch=isU?(r.b-r.a)*100:(r.b/r.a-1)*100;
+    const ab=isU?pct(r.a,0)+' → '+pct(r.b,0):r.unit==='Bcf'?bcf(r.a)+' → '+bcf(r.b)+' Bcf':f2(r.a)+' → '+f2(r.b)+' Bcf/d';
+    const big=Math.abs(ch)<.05?'No change':sg(ch,1)+(isU?' pts':'%');
+    const d=el('div',{class:'t',style:`--c:${c};--w:${Math.min(100,Math.abs(ch)/20*100).toFixed(0)}%`});
+    d.innerHTML=`<div class="n">${name}</div><div class="v">${big}</div><div class="ab">${ab}</div><div class="bar"><i></i></div><span class="tag">${tag}</span>`;
+    box.appendChild(d);
+  });
+  requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add('in')));
+  const dd=k=>f2(Math.abs(R[k].b-R[k].a)),pp=k=>pct(Math.abs(R[k].b/R[k].a-1),1);
+  $('fW').innerHTML=`<p><b>The drop happened at the US border.</b> Imports at Eastport, Idaho, where West Gate gas enters the US, fell ${dd('eastport')} Bcf/d. West Gate lost ${dd('wg_t')} Bcf/d. The two have tracked each other closely since 2011 (correlation ${EX.link.stats.recon_r.toFixed(2)}), so this is the same gas.</p>
+  <p><b>The pipe wasn't the problem.</b> West Gate capacity barely moved (${f2(R.wg_c.a)} to ${f2(R.wg_c.b)} Bcf/d), and gas entering at James River was flat. This was not an outage or a supply shortfall.</p>
+  <p><b>The US West needed less gas.</b> Power plants in California, Washington, Oregon, Idaho and Nevada burned ${pp('pow_w')} less gas (California alone ${pp('pow_ca')} less), and Pacific region storage held ${pp('pac')} more gas than a year earlier. B.C. gas into Washington at Sumas fell ${pp('sumas')}, so Alberta wasn't the only seller losing volume.</p>
+  <p><b>East Gate couldn't take the slack.</b> It was already running at ${pct(R.eg_u.b,0)} of capacity, so gas that didn't go west had no other large way out. Where it went instead (Alberta users, storage or lower production) isn't in these files.</p>`;
+  $('hW').innerHTML=['<b>Weather, hydro and solar.</b> A milder or wetter year in the West cuts the gas burned for power. Weather and hydro data are not in this build.',
+   '<b>LNG Canada.</b> Its first cargo left Kitimat, B.C., in June 2025, and it draws gas from northeast B.C. That fits the drop at Sumas better than the drop at West Gate.',
+   '<b>Competing US gas.</b> More supply from the Rockies or Texas reaching California would push out Canadian gas. Not tested here.'].map(t=>`<li>${t}</li>`).join('');
+  const S=W.m,sx=S.dates;
+  $('legW').innerHTML=`<span style="--c:var(--wg)"><i></i>West Gate flow (CER)</span><span style="--c:var(--ink)"><i class="dash"></i>Eastport imports (EIA)</span><span style="--c:var(--vio)"><i></i>Sumas imports, B.C. gas (EIA)</span>`;
+  lineChart($('chW'),{x:sx,series:[{v:S.wg,color:'var(--wg)',w:2.25},{v:S.eastport,color:'var(--ink)',w:1.5,dash:'5 4'},{v:S.sumas,color:'var(--vio)',w:2}],step:.5,yfmt:v=>v.toFixed(1),ticks:yearTicks(sx,1),h:240,label:'West Gate flow and US imports at Eastport and Sumas, Bcf per day',
+    tip:i=>`<b>${fmon(sx[i])}</b><br>West Gate: ${f2(S.wg[i])} Bcf/d<br>Eastport: ${f2(S.eastport[i])} Bcf/d<br>Sumas: ${f2(S.sumas[i])} Bcf/d`});
+}
+function renderNet(){
+  const host=$('chN');host.innerHTML='';
+  const wide=(host.clientWidth||700)>=600,U=AB.uyear,u=k=>pct(U[k]['2025'],0)+' full in 2025';
+  const L=wide?{vb:'0 0 760 300',jr:[280,6,200,62],hub:[380,153],wg:[30,122,210,62],eg:[520,122,210,62],us:[280,236,200,58],
+      wgd:[135,206,['→ Foothills B.C.','US Pacific Northwest, California']],egd:[625,206,['→ TC Mainline, Foothills Sask.','Eastern Canada, US Midwest']],
+      p:{jr:'M380,68 L380,123',wg:'M350,153 L240,153',eg:'M410,153 L520,153',us:'M380,183 L380,236'}}
+    :{vb:'0 0 360 408',jr:[80,4,200,62],hub:[180,126],wg:[6,192,166,62],eg:[188,192,166,62],us:[80,346,200,58],
+      wgd:[89,276,['→ Foothills B.C.','US Pacific NW,','California']],egd:[271,276,['→ TC Mainline,','Foothills Sask.','E. Canada, US Midwest']],
+      p:{jr:'M180,66 L180,96',wg:'M154,142 Q89,156 89,192',eg:'M206,142 Q271,156 271,192',us:'M180,156 L180,346'}};
+  const svg=s('svg',{viewBox:L.vb,role:'img','aria-label':'How James River, East Gate and West Gate connect on the NGTL system'});
+  [['us',6,'#c9b99a'],['wg',5,'var(--wg)'],['eg',8,'var(--eg)'],['jr',11,'var(--jr)']].forEach(([k,w,c])=>{
+    svg.appendChild(s('path',{d:L.p[k],fill:'none',stroke:'#4a5872','stroke-width':w+7,'stroke-linecap':'round'}));
+    svg.appendChild(s('path',{d:L.p[k],fill:'none',stroke:c,'stroke-width':w,'stroke-linecap':'round',opacity:.45}));
+    svg.appendChild(s('path',{d:L.p[k],fill:'none',stroke:'#f0c27a','stroke-width':Math.max(2,w/2.6),'stroke-linecap':'round','stroke-dasharray':'2 12',class:'flowln'}));
+  });
+  const node=(r,title,sub,val,c,strong)=>{
+    svg.appendChild(s('rect',{x:r[0],y:r[1],width:r[2],height:r[3],rx:10,fill:'var(--surface)',stroke:c,'stroke-width':strong?2.6:1.5}));
+    const t=(y,txt,sz,fill,wt)=>{const e=s('text',{x:r[0]+r[2]/2,y,'text-anchor':'middle','font-size':sz,fill,'font-weight':wt||400});e.textContent=txt;svg.appendChild(e)};
+    t(r[1]+21,title,14,'var(--ink)',650);t(r[1]+38,sub,11.5,'var(--ink2)');if(val)t(r[1]+54,val,12,c,600);
+  };
+  node(L.jr,'Upstream of James River','Gas in from NW Alberta, NE B.C.',u('jr'),'var(--jr)');
+  node(L.wg,'West Gate','Exit to the west',u('wg'),'var(--wg)');
+  node(L.eg,'East Gate',wide?'Exit to the east, the larger one':'Exit east, the larger one',u('eg'),'var(--eg)',true);
+  node(L.us,'Alberta users','Oil sands, power, cities',wide?'Not measured here':'','#c9b99a');
+  const [hx,hy]=L.hub;
+  svg.appendChild(s('circle',{cx:hx,cy:hy,r:30,fill:'none',stroke:'var(--ink2)','stroke-width':2,class:'hubring'}));
+  svg.appendChild(s('circle',{cx:hx,cy:hy,r:30,fill:'var(--surface)',stroke:'var(--ink2)','stroke-width':2}));
+  [['NGTL',hy-1,13.5,'var(--ink)',700],['Alberta',hy+14,11,'var(--ink2)',400]].forEach(([tx,y,sz,f,w])=>{const e=s('text',{x:hx,y,'text-anchor':'middle','font-size':sz,fill:f,'font-weight':w});e.textContent=tx;svg.appendChild(e)});
+  [L.wgd,L.egd].forEach(([x,y,lines])=>lines.forEach((ln,i)=>{const e=s('text',{x,y:y+i*16,'text-anchor':'middle','font-size':12,fill:'var(--ink2)'});e.textContent=ln;svg.appendChild(e)}));
+  host.appendChild(svg);
+}
+function renderGrowth(){
+  const G=AB.growth,host=$('chG');host.innerHTML='';
+  const W=host.clientWidth||600,narrow=W<520;
+  const ks=[['eg','East Gate','var(--eg)'],['wg','West Gate','var(--wg)'],['jr',narrow?'James River':'Upstream of James River','var(--jr)']];
+  $('legG').innerHTML=`<span><svg width="14" height="12" viewBox="0 0 14 12"><rect x="1" y="1" width="12" height="10" rx="2" fill="none" stroke="var(--ink2)" stroke-width="2"/></svg>&nbsp;Capacity (outline)</span><span><svg width="14" height="12" viewBox="0 0 14 12"><rect x="1" y="1" width="12" height="10" rx="2" fill="var(--ink2)"/></svg>&nbsp;Gas carried (solid)</span>`;
+  const H=Math.min(270,Math.max(230,W*.34)),m={l:46,r:12,t:22,b:46},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const vals=ks.map(([k])=>[G[k].c1/G[k].c0-1,G[k].t1/G[k].t0-1]);
+  const mx=Math.ceil(Math.max(...vals.flat())*5)/5,Y=v=>m.t+ih*(1-v/mx);
+  const svg=s('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Capacity and flow growth from 2017 to 2025 at the three key points'});
+  for(let v=0;v<=mx+1e-9;v+=.2){svg.appendChild(s('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:v?'var(--grid)':'var(--ink2)'}));const t=s('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end',fill:'var(--ink2)','font-size':11.5});t.textContent='+'+Math.round(v*100)+'%';svg.appendChild(t)}
+  const gw=iw/3;
+  ks.forEach(([k,name,c],i)=>{
+    const bw=Math.min(58,gw*.3),cx=m.l+gw*i+gw/2;
+    vals[i].forEach((v,j)=>{
+      const x=cx-bw-4+j*(bw+8),top=Y(v);
+      const r=s('rect',{x:x+(j?0:1),y:top+(j?0:1),width:bw-(j?0:2),height:Math.max(1,Y(0)-top-(j?0:1)),rx:4,fill:j?c:'rgba(0,0,0,.15)',stroke:c,'stroke-width':j?0:2,class:'gbar',style:`animation-delay:${(i*2+j)*.08}s`});
+      r.addEventListener('pointermove',ev=>showTip(`<b>${ks[i][1]}, 2017 → 2025</b><br>${j?'Gas carried':'Capacity'}: ${f2(G[k][j?'t0':'c0'])} → ${f2(G[k][j?'t1':'c1'])} Bcf/d<br>Change: ${sg(v*100,0)}%`,ev,host));r.addEventListener('pointerleave',hideTip);svg.appendChild(r);
+      const t=s('text',{x:x+bw/2,y:top-6,'text-anchor':'middle',fill:'var(--ink)','font-size':12,'font-weight':650});t.textContent=sg(v*100,0)+'%';svg.appendChild(t);
+    });
+    const a=s('text',{x:cx,y:H-24,'text-anchor':'middle',fill:'var(--ink)','font-size':12.5,'font-weight':600});a.textContent=name;svg.appendChild(a);
+    const b=s('text',{x:cx,y:H-8,'text-anchor':'middle',fill:'var(--ink2)','font-size':11.5});b.textContent=pct(G[k].u0,0)+' → '+pct(G[k].u1,0)+(narrow?'':' full');svg.appendChild(b);
+  });
+  host.appendChild(svg);
+  const gp=(k,a,b)=>pct(G[k][b]/G[k][a]-1,0);
+  $('fG').innerHTML=`<p><b>How they connect.</b> Upstream of James River is where gas from northwest Alberta and northeast B.C. enters the main system. From there it is used inside Alberta (oil sands, power plants, cities) or leaves through one of two exits: East Gate, toward eastern Canada and the US Midwest, or West Gate, toward the US Pacific Northwest and California.</p>
+  <p><b>Why East Gate runs fuller.</b> From 2017 to 2025, West Gate capacity grew ${gp('wg','c0','c1')} and James River ${gp('jr','c0','c1')}, faster than the gas they carry. East Gate capacity grew only ${gp('eg','c0','c1')} while its gas grew ${gp('eg','t0','t1')}. So East Gate went from ${pct(G.eg.u0,0)} full to ${pct(G.eg.u1,0)}, while the other two loosened to about ${pct((G.wg.u1+G.jr.u1)/2,0)}.</p>
+  <p><b>Why it matters.</b> East Gate is the larger of NGTL's two exits. When it is full, extra gas is stuck in Alberta and sellers cut prices to find buyers. <a href="#/link">Flows against price</a> shows this in the numbers.</p>`;
+  $('iG').textContent='Operators keep pipes busy and bottlenecks short by expanding the tightest point first, selling long-term firm contracts that pay for the expansion, scheduling maintenance in spring and fall when demand is lowest, and adding outlets such as storage and LNG export so gas has more than one place to go.';
+}
+function hex(h){h=h.replace('#','');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+function renderAll(){renderA();renderB();renderC();renderHeat();if(AB){renderWhy();renderNet();renderGrowth()}if(MK)renderMarket();if(EX){renderLink();renderCase();renderOps()}}
+const yearTicks=(x,every)=>{const t=[];x.forEach((d,i)=>{if(d.slice(5)==='01-01'&&(+d.slice(0,4))%every===0)t.push([i,d.slice(0,4)])});return t};
+const fmon=d=>mon[+d.slice(5,7)-1]+' '+d.slice(0,4);
+const usd=(v,d=2)=>(v<0?'−$':'$')+Math.abs(v).toFixed(d);
+function ols(p){const n=p.length,mx=p.reduce((a,b)=>a+b[0],0)/n,my=p.reduce((a,b)=>a+b[1],0)/n;let sxy=0,sxx=0;p.forEach(([x,y])=>{sxy+=(x-mx)*(y-my);sxx+=(x-mx)*(x-mx)});const m=sxy/sxx;return {m,b:my-m*mx}}
+function scatter(host,o){
+  host.innerHTML='';
+  const W=host.clientWidth||600,H=Math.min(380,Math.max(260,W*.5)),m={l:52,r:12,t:10,b:36},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const svg=s('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.label});
+  const X=v=>m.l+iw*(v-o.xlim[0])/(o.xlim[1]-o.xlim[0]),Y=v=>m.t+ih*(1-(v-o.ylim[0])/(o.ylim[1]-o.ylim[0]));
+  for(let v=o.ylim[0];v<=o.ylim[1]+1e-9;v+=o.ystep){svg.appendChild(s('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:Math.abs(v)<1e-9?'var(--ink2)':'var(--grid)'}));const t=s('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end',fill:'var(--ink2)','font-size':11.5});t.textContent=o.yfmt(v);svg.appendChild(t)}
+  for(let v=o.xlim[0];v<=o.xlim[1]+1e-9;v+=o.xstep){const t=s('text',{x:X(v),y:H-18,'text-anchor':'middle',fill:'var(--ink2)','font-size':11.5});t.textContent=o.xfmt(v);svg.appendChild(t)}
+  const xl=s('text',{x:m.l+iw/2,y:H-3,'text-anchor':'middle',fill:'var(--ink2)','font-size':11.5});xl.textContent=o.xlabel;svg.appendChild(xl);
+  const all=[],cl=v=>Math.max(o.ylim[0],Math.min(o.ylim[1],v));
+  function trend(pts,color){const f=ols(pts),x0=Math.max(o.xlim[0],Math.min(...pts.map(p=>p[0]))),x1=Math.min(o.xlim[1],Math.max(...pts.map(p=>p[0])));svg.appendChild(s('line',{x1:X(x0),x2:X(x1),y1:Y(cl(f.m*x0+f.b)),y2:Y(cl(f.m*x1+f.b)),stroke:color,'stroke-width':2,'stroke-dasharray':'6 4'}))}
+  if(o.vref){svg.appendChild(s('line',{x1:X(o.vref.v),x2:X(o.vref.v),y1:m.t,y2:m.t+ih,stroke:'var(--ink2)','stroke-dasharray':'2 4'}));const t=s('text',{x:X(o.vref.v)+5,y:m.t+12,fill:'var(--ink2)','font-size':11.5});t.textContent=o.vref.label;svg.appendChild(t)}
+  if(o.trendAll)trend([].concat(...o.series.map(se=>se.pts.map(p=>[p.x,p.y]))),'var(--ink2)');
+  o.series.forEach((se,k)=>{
+    const pts=se.pts.map(p=>[p.x,p.y]);
+    if(!se.noTrend)trend(pts,se.color);
+    se.pts.forEach(p=>{
+      if(p.y<o.ylim[0]||p.y>o.ylim[1])return;const cx=X(p.x),cy=Y(p.y);let e;
+      if(se.shape==='diamond')e=s('path',{d:`M${cx},${cy-5.5}L${cx+5.5},${cy}L${cx},${cy+5.5}L${cx-5.5},${cy}Z`,fill:se.color,opacity:.8,stroke:'var(--surface)','stroke-width':1});
+      else e=s('circle',{cx,cy,r:4.5,fill:se.color,opacity:.8,stroke:'var(--surface)','stroke-width':1});
+      svg.appendChild(e);all.push({cx,cy,tip:p.tip});
+    });
+  });
+  const hit=s('rect',{x:m.l,y:m.t,width:iw,height:ih,fill:'transparent'});svg.appendChild(hit);
+  hit.addEventListener('pointermove',ev=>{const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width,py=(ev.clientY-r.top)*H/r.height;let best=null,bd=1e9;all.forEach(a=>{const d=(a.cx-px)**2+(a.cy-py)**2;if(d<bd){bd=d;best=a}});if(best&&bd<22*22)showTip(best.tip,ev,host);else hideTip()});
+  hit.addEventListener('pointerleave',hideTip);
+  host.appendChild(svg);
+}
+function renderLink(){
+  const M=AB.m,x=M.dates,disc=M.gap_pct.map(v=>-v),last=AB.annual[AB.annual.length-1],Bk=AB.buckets,Cr=AB.corr;
+  const lw='Jan–'+mon[+AB.asof.slice(5,7)-1]+' '+last.y,ly=+AB.asof.slice(0,4);
+  const cf=v=>Math.abs(v)<.005?'0.00':sg(v,2);
+  const box=$('lcards');box.innerHTML='';
+  [['Alberta price',usd(last.ab_usd),'US$/MMBtu, average for '+lw,'var(--wg)',[['In Canadian dollars','C$'+last.ab_cad.toFixed(2)+'/GJ'],['Henry Hub, same months',usd(last.hh)],['Discount to Henry Hub',pct(-last.pct,0)]]],
+   ['Discount when East Gate is full',pct(-Bk.full.pct,0),'below Henry Hub, average of '+Bk.full.n+' months at or above 100% of capacity','var(--eg)',[['When under 90% full',pct(-Bk.loose.pct,0)+' ('+Bk.loose.n+' months)'],['In US$/MMBtu, full / under 90%',usd(-Bk.full.gap)+' / '+usd(-Bk.loose.gap)]]],
+   ['Strength of the East Gate link',cf(-Cr.eg.lvl),'correlation with the discount, '+x.length+' months (0 = none, 1 = perfect)','var(--eg)',[['West Gate',cf(-Cr.wg.lvl)],['Upstream of James River',cf(-Cr.jr.lvl)],['East Gate, seasonally adjusted',cf(-Cr.eg.des)]]]
+  ].forEach(c=>{const d=el('div',{class:'card static',style:'--c:'+c[3]});d.innerHTML=`<h3><span>${c[0]}</span></h3><div class="big">${c[1]}</div><div class="lbl">${c[2]}</div><div class="kv">${c[4].map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('')}</div>`;box.appendChild(d)});
+  countUp(box);
+  $('sL1').textContent=`Monthly averages in US$/MMBtu, ${fmon(x[0])} to ${fmon(x[x.length-1])}. Alberta's price converted from C$/GJ.`;
+  const tipm=i=>`<b>${fmon(x[i])}</b><br>Alberta: C$${M.ab_cad[i].toFixed(2)}/GJ = ${usd(M.ab_usd[i])}/MMBtu<br>Henry Hub: ${usd(M.hh[i])}<br>Gap: ${usd(M.gap[i])} (${disc[i]>=0?pct(disc[i],0)+' below':pct(-disc[i],0)+' above'})<br>USD/CAD: ${M.fx[i].toFixed(3)}`;
+  const tk=yearTicks(x,$('chL1').clientWidth<520?2:1);
+  $('legL1').innerHTML=`<span style="--c:var(--ink2)"><i class="dash"></i>Henry Hub</span><span style="--c:var(--wg)"><i></i>Alberta, converted to US$/MMBtu</span>`;
+  lineChart($('chL1'),{x,series:[{v:M.hh,color:'var(--ink2)',w:1.5,dash:'5 4'},{v:M.ab_usd,color:'var(--wg)',w:2.25}],step:2,yfmt:v=>'$'+v,ticks:tk,h:260,label:'Alberta gas price and Henry Hub, US dollars per MMBtu',tip:tipm});
+  lineChart($('chL2'),{x,series:[{v:disc,color:'var(--eg)',w:2}],refs:[{v:0,label:'same price'}],step:.2,yfmt:v=>Math.round(v*100)+'%',ticks:tk,h:200,label:'Alberta discount to Henry Hub, percent',tip:tipm});
+  let tb='<thead><tr><th>Year</th><th>Alberta (C$/GJ)</th><th>USD/CAD</th><th>Alberta (US$/MMBtu)</th><th>Henry Hub</th><th>Gap (US$)</th><th>Discount</th><th>East Gate use</th></tr></thead><tbody>';
+  AB.annual.forEach(a=>{tb+=`<tr class="${a.y===last.y?'cur':''}"><td>${a.y}${a.n<12?' ('+abm(a.n)+')':''}</td><td>${a.ab_cad.toFixed(2)}</td><td>${a.fx.toFixed(3)}</td><td>${a.ab_usd.toFixed(2)}</td><td>${a.hh.toFixed(2)}</td><td>${usd(a.gap)}</td><td>${pct(-a.pct,0)}</td><td>${pct(a.eg_u,0)}</td></tr>`});
+  $('tL0').innerHTML=tb+'</tbody>';
+  const above=disc.map((v,i)=>v<0?fmon(x[i]):null).filter(Boolean);
+  const yr=AB.annual.filter(a=>a.n===12).sort((a,b)=>a.pct-b.pct);
+  $('nL1').innerHTML=`<b>Alberta sold below Henry Hub in ${x.length-above.length} of ${x.length} months</b>${above.length?` (the exceptions: ${above.join(' and ')})`:''}. The discount was smallest in ${yr.slice(-2).map(a=>a.y).sort().join(' and ')}, about ${pct((-yr[yr.length-1].pct-yr[yr.length-2].pct)/2,0)}, and biggest in ${yr.slice(0,2).map(a=>a.y).sort().join(' and ')}, about ${pct((-yr[0].pct-yr[1].pct)/2,0)}. The yearly gaps line up with the Alberta Energy Regulator's published AECO figures; see Method and limits.`;
+  // scatter
+  const pts=(lo,hi)=>x.map((d,i)=>({d,i})).filter(o=>o.d>=lo&&o.d<hi).map(o=>({x:M.eg_u[o.i],y:disc[o.i],tip:`<b>${fmon(o.d)}</b><br>East Gate: ${pct(M.eg_u[o.i])} full<br>Discount: ${pct(disc[o.i],0)} (${usd(M.gap[o.i])})`}));
+  $('legL3').innerHTML=`<span style="--c:var(--eg)"><svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:-2px;margin-right:5px"><circle cx="7" cy="7" r="5" fill="var(--eg)"/></svg>2017 to ${ly-1}</span><span style="--c:var(--wg)"><svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:-2px;margin-right:5px"><path d="M7 1L13 7L7 13L1 7Z" fill="var(--wg)"/></svg>${ly}</span><span style="--c:var(--ink2)"><i class="dash"></i>Trend, all months</span>`;
+  scatter($('chL3'),{series:[{pts:pts('2017-01-01',ly+'-01-01'),color:'var(--eg)',shape:'circle',noTrend:true},{pts:pts(ly+'-01-01','2100-01-01'),color:'var(--wg)',shape:'diamond',noTrend:true}],trendAll:true,vref:{v:1,label:'100% of capacity'},
+    xlim:[.7,1.15],ylim:[-.2,1],xstep:.1,ystep:.2,xfmt:v=>Math.round(v*100)+'%',yfmt:v=>Math.round(v*100)+'%',xlabel:'East Gate utilization, monthly average',label:'East Gate utilization against the Alberta discount to Henry Hub'});
+  const nr=$('tL3').parentNode.clientWidth<520,nm={eg:'East Gate',wg:'West Gate',jr:nr?'James River':'Upstream of James River'};
+  let t3=nr?'<thead><tr><th>Key point</th><th>Corr.</th><th>Seasonal adj.</th><th>Monthly change</th></tr></thead><tbody>':'<thead><tr><th>Key point</th><th>Correlation</th><th>Seasonally adjusted</th><th>Month-to-month changes</th></tr></thead><tbody>';
+  ['eg','wg','jr'].forEach(k=>{const c=Cr[k];t3+=`<tr class="${k==='eg'?'cur':''}"><td>${nm[k]}</td><td>${cf(-c.lvl)}</td><td>${cf(-c.des)}</td><td>${cf(-c.dif)}</td></tr>`});
+  $('tL3').innerHTML=t3+'</tbody>';
+  $('nL3').innerHTML=`<p><b>Result: East Gate is the part that matters.</b> In the ${Bk.full.n} months East Gate ran at or above its stated capacity, Alberta gas averaged ${pct(-Bk.full.pct,0)} below Henry Hub (${usd(-Bk.full.gap)}/MMBtu less). In the ${Bk.loose.n} months it ran under 90% full, the discount was ${pct(-Bk.loose.pct,0)} (${usd(-Bk.loose.gap)}). West Gate and James River show no steady link.</p>
+  <p><b>Why it makes sense.</b> East Gate is the larger of Alberta's two NGTL exits. When it is full, extra gas can't leave, so sellers cut prices to find buyers at home.</p>
+  <p><b>Limits.</b> Most of the link comes from differences between years: 2018–19 and 2024–26 were full and cheap, while 2020–21 and 2023 were looser and closer to Henry Hub. Month to month the link is weaker (${cf(-Cr.eg.dif)}). A link is not proof of cause: strong production can fill the pipe and push the price down at the same time.</p>
+  <p><b>What changed from the earlier version.</b> It used the US import price at Eastport as a stand-in for Alberta and tested only West Gate. With Alberta's own price, the West Gate link disappears and the East Gate link shows up.</p>`;
+}
+const abm=n=>'Jan–'+mon[n-1];
+function renderCase(){
+  const C=EX.case,W=C.weeks,wk=W.find(w=>w.wk==='2026-01-30'),L48=wk['Lower 48'];
+  const box=$('kcards');box.innerHTML='';
+  const L=EX.link,ji=L.dates.indexOf('2026-01-01'),A=AB.m,aj=A.dates.indexOf('2026-01-01');
+  const cards=[
+   ['Price',usd(C.peak.price),'Friday 23 January, from '+usd(C.peak.pre)+' on 16 January','var(--accent)',[['Rise over the week',Math.round(C.peak.price/C.peak.pre)+'x'],['Following Monday',usd(C.hh[C.dates.indexOf('2026-01-26')])]]],
+   ['Storage',sg(L48[0])+' Bcf','week ending 30 January','var(--accent)',[['5-year norm',sg(L48[1])+' Bcf'],['Beyond normal',bcf(Math.abs(L48[0]-L48[1]))+' Bcf'],['Largest in file',C.draw_rank[0].bcf===C.draw_rank[1].bcf?'Tied with Jan 2018':'Yes']]],
+   ['NGTL pipeline',pct(C.spike_avg_util['East Gate'],0),'East Gate utilization, 20 to 30 January','var(--eg)',[['East Gate, 5–16 Jan',pct(C.jan_avg_util['East Gate'],0)],['West Gate, 20–30 Jan',pct(C.spike_avg_util['West Gate'],0)],['James River, 25 Jan',f2(C.jr_record.bcf)+' Bcf/d'+(C.jr_record.is_max?' (file high)':'')]]],
+   ['Alberta price',usd(A.ab_usd[aj]),'US$/MMBtu, January average (C$'+A.ab_cad[aj].toFixed(2)+'/GJ)','var(--wg)',[['Henry Hub, January average',usd(A.hh[aj])],['Gap',usd(A.gap[aj])+' ('+pct(-A.gap_pct[aj],0)+' below)'],['Alberta in December',usd(A.ab_usd[aj-1])]]]
+  ];
+  cards.forEach(c=>{const d=el('div',{class:'card static',style:'--c:'+c[3]});d.innerHTML=`<h3><span>${c[0]}</span></h3><div class="big">${c[1]}</div><div class="lbl">${c[2]}</div><div class="kv">${c[4].map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('')}</div>`;box.appendChild(d)});
+  countUp(box);
+  const x=C.dates,tk=[];x.forEach((d,i)=>{if(i%7===0)tk.push([i,(+d.slice(8))+' '+mon[+d.slice(5,7)-1]])});
+  lineChart($('chK1'),{x,series:[{v:C.hh,color:'var(--accent)',w:2.25}],step:5,yfmt:v=>'$'+v,ticks:tk,h:230,label:'Henry Hub spot price, January to February 2026',
+    tip:i=>`<b>${fdate(x[i])}</b><br>Spot: ${usd(C.hh[i])}${C.trading[i]?'':' (carried from last trading day)'}`});
+  $('legK2').innerHTML=KPS.map(k=>`<span style="--c:${COL[k]}"><i></i>${k}</span>`).join('');
+  lineChart($('chK2'),{x,series:KPS.map(k=>({v:C['u_'+k],color:COL[k],w:2})),refs:[{v:1,label:'100%'}],step:.1,yfmt:v=>Math.round(v*100)+'%',ticks:tk,h:230,label:'NGTL utilization during January 2026',
+    tip:i=>`<b>${fdate(x[i])}</b>`+KPS.map(k=>`<br>${k}: ${pct(C['u_'+k][i])}`).join('')});
+  // weekly storage grouped bars
+  $('legK3').innerHTML=`<span style="--c:var(--accent)"><i></i>Actual change</span><span style="--c:var(--ink2)"><i></i>Five-year average for the week</span>`;
+  const host=$('chK3');host.innerHTML='';
+  const Wd=host.clientWidth||600,H=Math.min(300,Math.max(240,Wd*.38)),m={l:50,r:12,t:10,b:30},iw=Wd-m.l-m.r,ih=H-m.t-m.b;
+  const mn=Math.floor(Math.min(...W.map(w=>Math.min(w['Lower 48'][0],w['Lower 48'][1])))/100)*100;
+  const Y=v=>m.t+ih*(0-v)/(0-mn),svg=s('svg',{viewBox:`0 0 ${Wd} ${H}`,role:'img','aria-label':'Weekly storage change versus five-year average'}),bw=iw/W.length;
+  for(let v=0;v>=mn;v-=100){svg.appendChild(s('line',{x1:m.l,x2:Wd-m.r,y1:Y(v),y2:Y(v),stroke:v===0?'var(--ink2)':'var(--grid)'}));const t=s('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end',fill:'var(--ink2)','font-size':11.5});t.textContent=String(v).replace('-','−');svg.appendChild(t)}
+  W.forEach((w,i)=>{
+    [[w['Lower 48'][0],'var(--accent)',0],[w['Lower 48'][1],'var(--ink2)',1]].forEach(([v,c,k])=>{
+      const x0=m.l+bw*i+bw*.12+k*(bw*.38),r=s('rect',{x:x0,y:Y(0),width:bw*.36,height:Math.max(1,Y(v)-Y(0)),rx:3,fill:c,opacity:k?.55:1});
+      r.addEventListener('pointermove',ev=>showTip(`<b>Week ending ${fdate(w.wk)}</b><br>Actual: ${sg(w['Lower 48'][0])} Bcf<br>Five-year average: ${sg(w['Lower 48'][1])} Bcf<br>Difference: ${sg(w['Lower 48'][0]-w['Lower 48'][1])} Bcf`,ev,host));r.addEventListener('pointerleave',hideTip);svg.appendChild(r)});
+    const t=s('text',{x:m.l+bw*i+bw/2,y:H-10,'text-anchor':'middle',fill:'var(--ink2)','font-size':11.5});t.textContent=(i===0||w.wk.slice(5,7)!==W[i-1].wk.slice(5,7))?(+w.wk.slice(8))+' '+mon[+w.wk.slice(5,7)-1]:String(+w.wk.slice(8));svg.appendChild(t);
+  });
+  host.appendChild(svg);
+  const regs=['Lower 48','East','Midwest','South Central','Mountain','Pacific'];
+  let tb='<thead><tr><th>Region</th>'+W.map(w=>`<th>${(+w.wk.slice(8))+' '+mon[+w.wk.slice(5,7)-1]}</th>`).join('')+'</tr></thead><tbody>';
+  regs.forEach(r=>{tb+=`<tr class="${r==='Lower 48'?'cur':''}"><td>${r}</td>`+W.map(w=>`<td>${sg(w[r][0]-w[r][1])}</td>`).join('')+'</tr>'});
+  $('tK3').innerHTML=tb+'</tbody>';
+  const sc=wk['South Central'];
+  $('nK3').innerHTML=`<b>Price moved before the storage data did.</b> The spot price peaked on Friday 23 January. The record-sized withdrawal (${sg(L48[0])} Bcf, the same as the largest weekly draw in this file) landed in the week ending 30 January, and the report for it would have followed about a week later. Anyone watching only storage would have seen the shock after the price had already moved. By region, South Central was the outlier: ${sg(sc[0])} Bcf against a ${sg(sc[1])} Bcf norm.<br><br><b>The spike never reached Alberta.</b> Over the same days East Gate ran above its stated capacity and James River carried the most gas in this file. Alberta's January price averaged ${usd(A.ab_usd[aj])}/MMBtu (C$${A.ab_cad[aj].toFixed(2)}/GJ), below December's ${usd(A.ab_usd[aj-1])}, while Henry Hub averaged ${usd(A.hh[aj])} for the month. That fits a full export system keeping Alberta gas from getting out to chase the price. There is no weather data or daily Alberta price here, so this shows the pattern, not the cause.`;
+}
+function renderOps(){
+  const O=EX.ops,ev=O.cap_events[sel].slice().reverse().slice(0,12);
+  $('opsT').textContent='Capacity changes: '+sel;
+  let tb='<thead><tr><th>Date</th><th>From (Bcf/d)</th><th>To (Bcf/d)</th><th>Change</th><th>Held for</th></tr></thead><tbody>';
+  ev.forEach(e=>{tb+=`<tr><td>${fdate(e.d)}</td><td>${f2(e.from)}</td><td>${f2(e.to)}</td><td>${sg(e.pct,1)}%</td><td>${e.open?'ongoing, '+e.dur+' days':e.dur+' days'}</td></tr>`});
+  $('tOps').innerHTML=tb+'</tbody>';
+  let tot=0,seas=0,first=0;KPS.forEach(k=>O.cap_events[k].forEach(e=>{tot++;const mo=+e.d.slice(5,7),dd=+e.d.slice(8);if(dd===1)first++;if(dd===1&&(mo===4||mo===11))seas++}));
+  $('nOps').innerHTML=`<b>Capacity here is a seasonal schedule, not a live availability signal.</b> Across the three key points, ${seas} of the ${tot} changes since 2019 land on 1 April or 1 November (${first} of ${tot} on the first of a month), and each one held for months. A pipeline outage or maintenance window therefore does not appear as a capacity dip in this file. It would show up as a throughput drop, which is how the West Gate and East Gate dips earlier on this page should be read. It also explains how utilization can exceed 100%: the denominator is a scheduled figure, and the system can run above it.`;
+  const q=O.qc,g=q._,n=x=>x.toLocaleString('en-US');
+  const per=f=>KPS.map(k=>`${SHORT[k]==='Upstream of James River'?'James River':k} ${f(q[k])}`).join('<br>');
+  const ok=(c,t)=>c?`<td>✓ ${t||'Pass'}</td>`:`<td>⚑ ${t||'Flag'}</td>`;
+  const rows=[
+   ['Complete daily record',per(r=>n(r.rows)+' of '+n(r.expected)+' days'),ok(KPS.every(k=>q[k].rows===q[k].expected)),'No missing days at the three key points.'],
+   ['Duplicates, blanks, non-positive values',per(r=>String(r.dups+r.nulls+r.nonpos+r.capnonpos)),ok(KPS.every(k=>q[k].dups+q[k].nulls+q[k].nonpos+q[k].capnonpos===0)),'Other key points in the file (Calgary, Edmonton, Saturn, Willow Valley) have blank capacity on many days and are not used.'],
+   ['Days above 100% of reported capacity',per(r=>(r.over100*100).toFixed(1)+'%'),ok(q['East Gate'].over100<.1,'Flag: East Gate'),'See the capacity note above. Throughput can exceed the scheduled figure, so utilization is a guide, not a hard ceiling.'],
+   ['Days above 105%',per(r=>n(r.n105)+' days ('+(r.over105*100).toFixed(1)+'%)'),ok(q['East Gate'].over105<.05,'Flag: East Gate'),'Large and persistent at East Gate, so treat East Gate utilization levels with extra caution.'],
+   ['One-day throughput swings over 15% of capacity',per(r=>String(r.jump15)+' days'),ok(true,'Noted'),'West Gate has the most. These are ramps and outages worth checking, not obvious errors.'],
+   ['Units against CER published figures',`West Gate 2025: ${f2(g.wg2025)} Bcf/d (CER 2.69)<br>James River 2024: ${f2(g.jr2024)} Bcf/d (CER 11.76)`,ok(Math.abs(g.wg2025-2.69)<.01&&Math.abs(g.jr2024-11.76)<.01),'Conversion from 1000 m³/d is correct.'],
+   ['Cross-source check against EIA',`West Gate vs Eastport imports: correlation ${g.recon_r.toFixed(2)}, ${(g.recon_ratio*100).toFixed(0)}% of volume`,ok(g.recon_r>.95),'Two independent sources agree.'],
+   ['Freshness',`Latest day ${fdate(g.asof)}, ${g.age} days before 3 December 2026`,ok(false,'Expected'),'CER collects quarterly, so lag is built in. Not a live feed.']
+  ];
+  $('tQC').innerHTML='<thead><tr><th>Check</th><th style="text-align:left">Result</th><th style="text-align:left">Status</th><th style="text-align:left">Note</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:left">${r[1]}</td>${r[2].replace('<td>','<td style="text-align:left;white-space:nowrap">')}<td style="text-align:left">${r[3]}</td></tr>`).join('')+'</tbody>';
+}
+
+const sg=(x,d=0)=>(x>0.0000001?'+':x<-0.0000001?'−':'')+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const bcf=x=>Math.round(x).toLocaleString('en-US');
+function monthTicks(x,every){const t=[];let last='';for(let i=0;i<x.length;i++){const mo=x[i].slice(0,7);if(mo!==last){last=mo;const m=+mo.slice(5);if((m-1)%every===0)t.push([i,mon[m-1]+(m===1?' '+mo.slice(2,4):'')])}}return t}
+function renderMarket(){
+  const C=MK.storcard,T=MK.techcard,L=MK.latest;
+  const box=$('mcards');box.innerHTML='';
+  const dAvg=C.level-C.avg5,dLy=C.level-C.lastyr,pos=(C.level-C.min5)/(C.max5-C.min5);
+  const cards=[
+   ['Working gas in storage',bcf(C.level)+' Bcf','week ending '+fdate(MK.asofS),'var(--accent)',[['vs 5-year average',sg(dAvg)+' Bcf ('+sg(dAvg/C.avg5*100,1)+'%)'],['vs a year ago',sg(dLy)+' Bcf'],['Prior 5-year range',bcf(C.min5)+' to '+bcf(C.max5)],['Position in range',Math.round(pos*100)+'%']]],
+   ['Latest weekly change',sg(L.chg)+' Bcf',(L.chg<0?'net withdrawal':'net injection')+', week ending '+fdate(L.wk),'var(--accent)',[['5-year average for the week',sg(L.norm)+' Bcf'],['Difference',sg(L.sur)+' Bcf'],['Lean vs seasonal norm',L.sur>0?'Bearish':L.sur<0?'Bullish':'Neutral']]],
+   ['Henry Hub spot','$'+T.p.toFixed(2),'per MMBtu, '+fdate(MK.asofH),'var(--accent)',[['50-day / 200-day average','$'+T.sma50.toFixed(2)+' / $'+T.sma200.toFixed(2)],['RSI (14)',T.rsi.toFixed(0)],['Realized vol (20-day)',T.rv.toFixed(0)+'% ('+Math.round(T.rv_pct)+'th pct)'],['Change over 20 days',sg((T.p/T.p_ago_20-1)*100,1)+'%']]]
+  ];
+  cards.forEach(c=>{const d=el('div',{class:'card static',style:'--c:'+c[3]});
+    d.innerHTML=`<h3><span>${c[0]}</span></h3><div class="big">${c[1]}</div><div class="lbl">${c[2]}</div><div class="kv">${c[4].map(r=>`<span>${r[0]}</span><span>${r[1]}</span>`).join('')}</div>`;box.appendChild(d)});
+  countUp(box);
+  // storage chart
+  const S=MK.stor,sx=S.dates;
+  $('legS').innerHTML=`<span style="--c:var(--accent)"><i></i>Last 53 weeks</span><span style="--c:var(--ink2)"><i class="dash"></i>5-year average</span><span><i class="band"></i>Range of prior 5 years</span>`;
+  lineChart($('chS'),{x:sx,series:[{v:S.avg,color:'var(--ink2)',w:1.5,dash:'5 4'},{v:S.cur,color:'var(--accent)',w:2.25}],band:{lo:S.min,hi:S.max},step:500,yfmt:v=>bcf(v),ticks:monthTicks(sx,$('chS').clientWidth<520?3:2),label:'Working gas in storage versus five-year range',
+    tip:i=>`<b>Week ending ${fdate(sx[i])}</b><br>Storage: ${bcf(S.cur[i])} Bcf<br>5-yr average: ${bcf(S.avg[i])}<br>5-yr range: ${bcf(S.min[i])} to ${bcf(S.max[i])}`});
+  // price panel
+  const N=150,Tc=MK.tech,sl=a=>a.slice(-N),tx=sl(Tc.dates);
+  $('pSub').textContent='Daily spot price in dollars per MMBtu, last six months, with moving averages and Bollinger bands. The January 2026 spike to $'+Math.max(...Tc.p).toFixed(2)+' is outside this window.';
+  $('legP').innerHTML=`<span style="--c:var(--accent)"><i></i>Spot price</span><span style="--c:var(--ink2)"><i class="dash"></i>50-day average</span><span style="--c:var(--wg)"><i></i>200-day average</span><span><i class="band"></i>Bollinger band (20d, 2 sd)</span>`;
+  const pt=monthTicks(tx,1);
+  lineChart($('chP'),{x:tx,series:[{v:sl(Tc.sma200),color:'var(--wg)',w:1.5},{v:sl(Tc.sma50),color:'var(--ink2)',w:1.5,dash:'5 4'},{v:sl(Tc.p),color:'var(--accent)',w:2}],band:{lo:sl(Tc.bbl),hi:sl(Tc.bbu)},step:.5,yfmt:v=>'$'+v.toFixed(2),ticks:pt,label:'Henry Hub spot price with moving averages and Bollinger bands',
+    tip:i=>`<b>${fdate(tx[i])}</b><br>Spot: $${Tc.p.slice(-N)[i].toFixed(2)}<br>50-day: $${sl(Tc.sma50)[i].toFixed(2)}<br>200-day: $${sl(Tc.sma200)[i].toFixed(2)}`});
+  lineChart($('chR'),{x:tx,series:[{v:sl(Tc.rsi),color:'var(--accent)',w:2}],refs:[{v:70,label:'70'},{v:30,label:'30'}],step:20,yfmt:v=>String(Math.round(v)),ticks:pt,h:170,label:'RSI of Henry Hub spot',
+    tip:i=>`<b>${fdate(tx[i])}</b><br>RSI: ${sl(Tc.rsi)[i].toFixed(0)}`});
+  lineChart($('chV'),{x:tx,series:[{v:sl(Tc.rv),color:'var(--accent)',w:2}],step:20,yfmt:v=>Math.round(v)+'%',ticks:pt,h:170,label:'Realized volatility of Henry Hub spot',
+    tip:i=>`<b>${fdate(tx[i])}</b><br>Realized vol: ${sl(Tc.rv)[i].toFixed(0)}%`});
+  renderEvent();
+}
+function renderEvent(){
+  const E=MK.event,A=E.stats.all,Q=E.quint;
+  $('qSub').textContent=`${E.n} weekly reports since ${mon[+E.first.slice(5,7)-1]} ${E.first.slice(0,4)}, sorted into five equal groups by how far that week's storage change was from normal. Bars show the average Henry Hub move on report day; whiskers are one standard error.`;
+  const host=$('chQ');host.innerHTML='';
+  const W=host.clientWidth||600,H=Math.min(320,Math.max(280,W*.38)),m={l:46,r:12,t:16,b:62},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const ext=Math.max(...Q.map(q=>Math.abs(q.mean)+q.se)),mx=Math.ceil(ext)||1;
+  const Y=v=>m.t+ih*(1-(v+mx)/(2*mx)),bw=iw/Q.length,svg=s('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Average spot move on report day by storage surprise group'});
+  const gs=ih<200?1:.5;for(let v=-mx;v<=mx+1e-9;v+=gs){svg.appendChild(s('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:Math.abs(v)<1e-9?'var(--ink2)':'var(--grid)'}));const t=s('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end',fill:'var(--ink2)','font-size':11.5});t.textContent=sg(v,1)+'%';svg.appendChild(t)}
+  const names=['Biggest draw\nvs norm','','Near norm','','Biggest injection\nvs norm'];
+  Q.forEach((q,i)=>{
+    const x=m.l+bw*i+bw*.2,w=bw*.6,y0=Y(0),y1=Y(q.mean),top=Math.min(y0,y1),h=Math.abs(y1-y0);
+    const b=s('rect',{x,y:top,width:w,height:Math.max(h,1),rx:3,fill:'var(--accent)'});
+    b.addEventListener('pointermove',ev=>showTip(`<b>Group ${i+1} of 5</b><br>Surprise: ${sg(q.lo)} to ${sg(q.hi)} Bcf<br>Average move: ${sg(q.mean,2)}%<br>Standard error: ${q.se.toFixed(2)}<br>Reports: ${q.n}`,ev,host));
+    b.addEventListener('pointerleave',hideTip);svg.appendChild(b);
+    const cx=x+w/2;svg.appendChild(s('line',{x1:cx,x2:cx,y1:Y(q.mean-q.se),y2:Y(q.mean+q.se),stroke:'var(--ink)','stroke-width':1.5}));
+    svg.appendChild(s('line',{x1:cx-5,x2:cx+5,y1:Y(q.mean-q.se),y2:Y(q.mean-q.se),stroke:'var(--ink)','stroke-width':1.5}));
+    svg.appendChild(s('line',{x1:cx-5,x2:cx+5,y1:Y(q.mean+q.se),y2:Y(q.mean+q.se),stroke:'var(--ink)','stroke-width':1.5}));
+    names[i].split('\n').forEach((ln,k)=>{const t=s('text',{x:cx,y:H-42+k*13,'text-anchor':'middle',fill:'var(--ink2)','font-size':11.5});t.textContent=ln;svg.appendChild(t)});
+    const t=s('text',{x:cx,y:H-6,'text-anchor':'middle',fill:'var(--ink2)','font-size':11});t.textContent='n='+q.n;svg.appendChild(t);
+  });
+  host.appendChild(svg);
+  const rows=[['All reports',A],['2015 to 2022',E.stats.train],['2023 onward',E.stats.test],['April to October',E.stats.inj],['November to March',E.stats.wd]];
+  let tb='<thead><tr><th>Sample</th><th>Reports</th><th>Corr.</th><th>p</th><th>Hit rate</th></tr></thead><tbody>';
+  rows.forEach(r=>{const v=r[1];tb+=`<tr><td>${r[0]}</td><td>${v.n}</td><td>${sg(v.r,2)}</td><td>${v.p<.001?'<0.001':v.p.toFixed(3)}</td><td>${(v.hit*100).toFixed(0)}%</td></tr>`});
+  $('qtbl').innerHTML=tb+'</tbody>';
+  $('qNote').innerHTML=`<b>Result: no useful link.</b> The hit rate is how often the price moved the expected way: down after a bigger-than-normal build, up after a bigger-than-normal draw. 50% is a coin flip, and it came in at ${(A.hit*100).toFixed(0)}%. The correlation is ${sg(A.r,2)}, small and the wrong sign. Report days aren't more volatile either: the average move is ${E.absmove.rel.toFixed(1)}% on report days and ${E.absmove.oth.toFixed(1)}% on other days.`;
+}
+})();
+</script>
+
+<script>
+(function(){
+const ORDER=['flows', 'market', 'link', 'case', 'ops', 'method'];
+const TITLES={'flows': 'Pipeline flows', 'market': 'Storage and price', 'link': 'Flows against price', 'case': 'January 2026', 'ops': 'Operations checks', 'method': 'Method and limits'};
+const $=id=>document.getElementById(id);
+let ready=false;
+function route(){
+  const parts=(location.hash||'#/').replace(/^#\/?/,'').split('/'),h=parts[0],anc=parts[1];
+  const pid=ORDER.includes(h)?h:'home';
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.dataset.page!==pid);
+  document.querySelectorAll('.nav a').forEach(a=>{if(a.dataset.tab===pid)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const i=ORDER.indexOf(pid),pg=$('pager');pg.innerHTML='';
+  if(pid!=='home'){
+    const prev=i>0?ORDER[i-1]:null,next=i<ORDER.length-1?ORDER[i+1]:null;
+    pg.innerHTML=(prev?`<a href="#/${prev}"><small>Previous</small><b>${TITLES[prev]}</b></a>`:`<a href="#/"><small>Back</small><b>Home</b></a>`)+(next?`<a class="nx" href="#/${next}"><small>Next</small><b>${TITLES[next]}</b></a>`:'');
+  }
+  const home=pid==='home',bd=document.body;
+  bd.classList.toggle('home',home);
+  if(home){bd.classList.remove('go');void bd.offsetWidth;bd.classList.add('go')}else bd.classList.remove('go');
+  const fl=$('floor');if(fl)fl.style.display=home?'none':'';
+  document.title=(pid==='home'
+?'':TITLES[pid]+' | ')+'NGTL Flow Monitor';
+  scrollTo(0,0);
+  requestAnimationFrame(reveal);
+  if(ready&&window.NGTL)requestAnimationFrame(()=>window.NGTL.render());
+  if(anc&&ready)setTimeout(()=>{const t=$(anc);if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})},450);
+}
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'}):null;
+function reveal(){document.querySelectorAll('.view:not([hidden]) .panel, .view:not([hidden]) .cards .card').forEach(el=>{if(el.classList.contains('rv'))return;el.classList.add('rv');if(io)io.observe(el);else el.classList.add('in')})}
+document.addEventListener('ngtl-ready',()=>{ready=true;route()});
+addEventListener('hashchange',route);
+route();
+
+/* rig worker */
+const wk=$('wk'),flip=$('wflip'),quip=$('quip');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(still){wk.style.display='none'}else{
+  let x=40+Math.random()*200,dir=1,target=x,pause=0,last=performance.now(),qt=0;
+  const lines=['Pressure looks good.','Who left the valve open?','Coffee break?','Mind the gap.','Nice utilization today.','Hard hat on.'];
+  function pick(){const w=innerWidth-60;target=20+Math.random()*Math.max(60,w-120);dir=target>x?1:-1;flip.setAttribute('transform',dir<0?'translate(34 0) scale(-1 1)':'');wk.classList.add('walk')}
+  function tick(t){
+    const dt=Math.min(.05,(t-last)/1000);last=t;
+    if(pause>0){pause-=dt;if(pause<=0)pick()}
+    else{
+      const sp=38;x+=dir*sp*dt;
+      if((dir>0&&x>=target)||(dir<0&&x<=target)){x=target;wk.classList.remove('walk');pause=1.2+Math.random()*3.5}
+    }
+    wk.style.transform=`translateX(${x}px)`;
+    if(quip.classList.contains('on')){qt-=dt;if(qt<=0)quip.classList.remove('on')}
+    requestAnimationFrame(tick);
+  }
+  quip.style.left='-30px';
+  wk.addEventListener('click',()=>{quip.textContent=lines[Math.floor(Math.random()*lines.length)];quip.classList.add('on');qt=2.2});
+  pick();requestAnimationFrame(tick);
+}
+})();
+</script>
+</body>
+</html>
